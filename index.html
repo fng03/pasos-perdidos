@@ -329,6 +329,40 @@ button,.opt,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .pile rect.gone{animation:sheet .7s ease-in forwards}
 @keyframes sheet{to{transform:translate(160px,-120px) rotate(35deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){#palacio .px{transition:none}#palacio .tw,#palacio .bird,#palacio .lamp,.mote,.p .bob,#secr.nerv,#nervB .drop{animation:none!important}#palacio .bird{display:none}}
+
+/* ===== transiciones de cine ===== */
+main>section:not([hidden]){animation:secin .35s ease-out}
+@keyframes secin{from{opacity:0;transform:translateY(10px)}}
+.cine{position:fixed;inset:0;z-index:65;pointer-events:none;perspective:1400px;overflow:hidden}
+.cine .lf,.cine .rt{position:absolute;top:0;bottom:0;width:50.5%;transition:transform .85s cubic-bezier(.6,0,.3,1);transform:translateX(0)}
+.cine .lf{left:0}.cine .rt{right:0}
+.cine.folder .lf,.cine.folder .rt{background:linear-gradient(90deg,#d9b877,#e8cd93 40%,#cfa962);box-shadow:inset 0 0 60px #8a6a2a55}
+.cine.folder .lf{border-right:2px solid #a8823d}
+.cine.folder .rt{border-left:2px solid #f4e2b4}
+.cine.folder .tab{position:absolute;left:30px;top:22%;font:800 14px "Source Sans 3";letter-spacing:.2em;color:#6b4f1a;background:#f1dca6;padding:4px 14px;border-radius:6px 6px 0 0;transform:rotate(-90deg);transform-origin:left bottom}
+.cine.folder.open .lf{transform:translateX(-102%) rotateY(25deg)}
+.cine.folder.open .rt{transform:translateX(102%) rotateY(-25deg)}
+.cine.doors .lf,.cine.doors .rt{background:repeating-linear-gradient(90deg,#5f391f 0 4px,#6b4429 4px 60px),#5f391f;box-shadow:inset 0 0 0 14px #4a2c18,inset 0 0 0 18px #8a5634,inset 0 0 80px #0008}
+.cine.doors .lf{transform-origin:left center}.cine.doors .rt{transform-origin:right center}
+.cine.doors i{position:absolute;top:64%;width:14px;height:44px;border-radius:7px;background:linear-gradient(#f0d36a,#a07a12);box-shadow:0 2px 6px #0008}
+.cine.doors .lf i{right:28px}.cine.doors .rt i{left:28px}
+.cine.doors.open .lf{transform:rotateY(80deg)}
+.cine.doors.open .rt{transform:rotateY(-80deg)}
+.cine.open .lf,.cine.open .rt{opacity:.2;transition:transform .85s cubic-bezier(.6,0,.3,1),opacity .85s ease-in}
+.cine .lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);opacity:0;text-align:center;transition:opacity .3s,transform .4s cubic-bezier(.2,1.5,.4,1);width:min(92vw,620px)}
+.cine.in .lab{opacity:1;transform:translate(-50%,-50%)}
+.cine.open .lab{opacity:0;transform:translate(-50%,-50%) scale(1.3);transition:opacity .35s,transform .5s}
+.cine .lab small{display:block;font:800 15px "Source Sans 3";letter-spacing:.25em;text-transform:uppercase}
+.cine .lab b{display:block;font:400 clamp(26px,6vw,46px)/1.1 "DM Serif Display",Georgia,serif;margin-top:6px}
+.cine.folder .lab{color:#3e2c0c}.cine.folder .lab b{background:#fffaf0;padding:14px 22px;border:2px solid #a8823d;border-radius:4px;box-shadow:0 8px 20px #0003}
+.cine.doors .lab{color:#f4e7c8;text-shadow:0 3px 10px #000}.cine.doors .lab small{color:#f0d36a}
+.cine.asc .lab b{color:#f0d36a}
+#sala{transition:transform .6s cubic-bezier(.3,.8,.3,1)}
+.stage.tense::after{content:"";position:absolute;inset:-20%;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 45%,#fff0 0 4deg,#ffffff26 4deg 5deg,#fff0 5deg 11deg);-webkit-mask:radial-gradient(circle at 50% 45%,transparent 30%,#000 70%);mask:radial-gradient(circle at 50% 45%,transparent 30%,#000 70%);animation:lines .25s steps(3) infinite}
+@keyframes lines{50%{transform:rotate(2deg)}}
+body.tlow::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:radial-gradient(ellipse at center,transparent 55%,#5a0000aa 100%);animation:vig 1s ease-in-out infinite}
+@keyframes vig{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){main>section:not([hidden]){animation:none}#sala{transition:none}.stage.tense::after{animation:none}body.tlow::after{animation:none}}
 </style>
 </head>
 <body>
@@ -3519,11 +3553,11 @@ async function startAsc(){
  const ok=await ask2(`${C.tit}: ${n} preguntas de ${mods.length===1?'tu módulo aprobado':`tus ${mods.length} módulos aprobados`}${mu.length?`, con más peso en ${mu.join(' y ')}`:''}. Para aprobar necesitás ${Math.ceil(n*C.p)} correctas (${Math.round(C.p*100)} %).${C.time?` Tenés ${C.time} segundos por pregunta.`:''} Si no aprobás, podés volver a rendir mañana o cuando despejes tu bandeja.`,'Rendir');
  if(!ok)return;ASCL=L;startQuiz('asc',r);
 }
-function stopTmr(){clearInterval(Q&&Q.tmr);if(Q)Q.tmr=0}
+function stopTmr(){clearInterval(Q&&Q.tmr);if(Q)Q.tmr=0;document.body.classList.remove('tlow')}
 function startTmr(){
  const C=Q.mode==='asc'&&ASC[Q.i];$('tmr').hidden=!(C&&C.time);if(!(C&&C.time))return;
  stopTmr();let t=C.time;const b=$('tmrB'),n=$('tmrN'),w=$('tmr');
- const draw=()=>{b.style.width=(t/C.time*100)+'%';n.textContent=`${t} s`;w.classList.toggle('low',t<=10);if(t<=10&&t>0&&Q.tmr)(t%2?sfx.tick:sfx.tock)()};
+ const draw=()=>{b.style.width=(t/C.time*100)+'%';n.textContent=`${t} s`;w.classList.toggle('low',t<=10);document.body.classList.toggle('tlow',t<=10&&t>0);if(t<=10&&t>0&&Q.tmr)(t%2?sfx.tick:sfx.tock)()};
  b.style.transition='none';draw();void b.offsetWidth;b.style.transition='';
  Q.tmr=setInterval(()=>{t--;draw();if(t<=0){stopTmr();if(!Q.lock){toast('Se terminó el tiempo');choose(-1)}}},1000);
 }
@@ -3816,8 +3850,18 @@ function startQuiz(mode,i){
  else list=shuffle(ALLQ.filter(q=>q.mod===MOD&&q.t!=='err').map(q=>q.id)).slice(0,15);
  if(!list.length)return toast('No hay preguntas pendientes');
  setTimeout(()=>heat(0));Q={mode,i,list,n:0,res:[],xp:0,coins:0,combo:0,newCards:[],rank0:rankIdx(),asc0:ascNext()};
- drawStage();tickClock();show('aud');audio();ask();
+ drawStage();tickClock();show('aud');audio();cine(mode,i);ask();
 }
+/* ===== transiciones de cine ===== */
+function cineLabel(mode,i){return mode==='sala'?[`Sala ${i+1}`,SALAS[i].n]:mode==='exam'?['Examen del módulo',MODS[MOD].n]:mode==='asc'?[ASC[i].tit,'Que tengas suerte']:mode==='rep'?['Bandeja de pendientes','A despachar']:mode==='err'?['Revisión de proyectos',MODS[MOD].n]:mode==='fic'?['Fichero de jurisprudencia',MODS[MOD].n]:['','']}
+function cine(mode,i){document.querySelectorAll('.cine').forEach(e=>e.remove());if(RM())return;const doors=rankIdx()>=3||mode==='asc',[t1,t2]=cineLabel(mode,i);
+ const d=document.createElement('div');d.className='cine '+(doors?'doors':'folder')+(mode==='asc'?' asc':'');d.setAttribute('aria-hidden','true');
+ d.innerHTML=doors?`<div class="lf"><i></i></div><div class="rt"><i></i></div><div class="lab"><small>${esc(t1)}</small><b>${esc(t2)}</b></div>`
+  :`<div class="lf"></div><div class="rt"><span class="tab">EXPTE.</span></div><div class="lab"><small>${esc(t1)}</small><b>${esc(t2)}</b></div>`;
+ document.body.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));
+ setTimeout(()=>{d.classList.add('open');doors?sfx.door():sfx.page()},750);setTimeout(()=>d.remove(),1700)}
+function zoomTo(id,on,sc=1.12){const sv=$('sala'),g=$(id);if(!sv)return;if(!on||RM()||!g){sv.classList.remove('zoom');sv.style.transform='';return}
+ try{const b=g.getBBox(),ox=(b.x+b.width/2)/960*100,oy=(b.y+b.height*.35)/300*100;sv.style.transformOrigin=`${ox.toFixed(1)}% ${oy.toFixed(1)}%`;sv.classList.add('zoom');sv.style.transform=`scale(${sc})`}catch(e){}}
 /* Carátula ficticia del expediente: número estable por sala */
 function caratula(q,sala,si){
  const M=MODS[q.mod],h=[...(q.mod+(sala?.id||''))].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),n=(h%9e6+1e6).toLocaleString('es-AR');
@@ -3832,7 +3876,7 @@ function nerv(lv){const s=$('secr');if(!s||!Q||Q.lock)return;const old=$('nervB'
  const x=bb.x+bb.width*.78,y=bb.y+bb.height*.1,bx=Math.min(bb.x+bb.width*.5,960-150),by=Math.max(6,bb.y-34),txt=lv>1?'¿Lo resolvemos?':'…';const w=lv>1?132:46;
  g.innerHTML=`<path class="drop" d="M${x} ${y}q-5 8 0 12q5 -4 0 -12z" fill="#8fd0ff" stroke="#3a7fb8" stroke-width="1"/><g class="bub"><rect x="${bx-w/2}" y="${by}" width="${w}" height="26" rx="13" fill="#fffdf6" stroke="#3a3a44" stroke-width="2"/><path d="M${bx-6} ${by+25}l4 9 6-9" fill="#fffdf6" stroke="#3a3a44" stroke-width="2"/><text x="${bx}" y="${by+18}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-weight="700" font-size="15" fill="#1b2230">${txt}</text></g>`;
  $('sala').appendChild(g);if(lv>1)sfx.blip()}
-function ask(){nervClear();if(Q&&Q.mode!=='asc'){nervT=[setTimeout(()=>nerv(1),20000),setTimeout(()=>nerv(2),40000)]}
+function ask(){nervClear();$('aud').querySelector('.stage').classList.toggle('tense',!!Q&&Q.mode==='asc');if(Q&&Q.mode!=='asc'){nervT=[setTimeout(()=>nerv(1),20000),setTimeout(()=>nerv(2),40000)]}
  const q=QBY[Q.list[Q.n]];Q.q=q;Q.lock=false;
  const MS=MODS[q.mod].salas,sala=MS.find(s=>s.id===q.sala),si=MS.indexOf(sala)+1;
  $('prog').innerHTML=Q.list.map((_,j)=>`<i class="${j<Q.n?(Q.res[j]?'ok':'ko'):j===Q.n?'cur':''}"></i>`).join('');
@@ -3848,8 +3892,8 @@ function ask(){nervClear();if(Q&&Q.mode!=='asc'){nervT=[setTimeout(()=>nerv(1),2
 }
 let typer=0;
 function typeQ(t){
- const el=$('qtxt'),sec=$('secr').querySelector('.p');clearInterval(typer);el.textContent='';let i=0;sec.classList.add('talk');
- const step=()=>{i=Math.min(t.length,i+3);el.textContent=t.slice(0,i);if(i%6===0)(rankIdx()<3?sfx.type:sfx.blip)();if(i>=t.length){clearInterval(typer);sec.classList.remove('talk')}};
+ const el=$('qtxt'),sec=$('secr').querySelector('.p');clearInterval(typer);el.textContent='';let i=0;sec.classList.add('talk');zoomTo('secr',true);
+ const step=()=>{i=Math.min(t.length,i+3);el.textContent=t.slice(0,i);if(i%6===0)(rankIdx()<3?sfx.type:sfx.blip)();if(i>=t.length){clearInterval(typer);sec.classList.remove('talk');setTimeout(()=>{if(Q&&!Q.lock)zoomTo('secr',false)},500)}};
  typer=setInterval(step,16);
  el.onclick=()=>{clearInterval(typer);el.textContent=t;sec.classList.remove('talk')};
 }
@@ -3862,7 +3906,7 @@ function record(q,ok){
  return first;
 }
 function choose(j){
- if(!Q||Q.lock)return;Q.lock=true;stopTmr();nervClear();clearInterval(typer);$('qtxt').textContent=Q.q.t==='err'?`${Q.q.q} Uno de estos fragmentos tiene un error. ¿Cuál?`:Q.q.q;$('secr').querySelector('.p').classList.remove('talk');
+ if(!Q||Q.lock)return;Q.lock=true;stopTmr();nervClear();zoomTo('judge',true,1.15);setTimeout(()=>zoomTo('judge',false),1100);clearInterval(typer);$('qtxt').textContent=Q.q.t==='err'?`${Q.q.q} Uno de estos fragmentos tiene un error. ¿Cuál?`:Q.q.q;$('secr').querySelector('.p').classList.remove('talk');
  const q=Q.q,ok=j===q.k,fallo=ALLF[q.f];
  const hadCard=cardUnlocked(q.f);
  const first=record(q,ok);Q.res[Q.n]=ok;
@@ -4032,6 +4076,7 @@ const sfx={
  fanfare(){const N=[[523,0],[659,.12],[784,.24],[1047,.42],[784,.62],[1047,.74]];N.forEach(([f,t])=>{tone(f,f,.35,'triangle',.2,t,fxBus,.35);tone(f/2,f/2,.35,'sawtooth',.04,t,fxBus,.3)});tone(1047,1047,1.2,'triangle',.18,.9,fxBus,.5);tone(1319,1319,1.2,'triangle',.12,.9,fxBus,.5)},
  fail(){[392,349,311,262].forEach((f,i)=>tone(f,f*.98,.4,'triangle',.14,.1+i*.25,fxBus,.4))},
  ascend(){const C=[[523,659,784],[587,740,880],[659,831,988],[784,988,1175,1568]];C.forEach((ch,i)=>ch.forEach(f=>tone(f,f,i===3?2.2:.5,'triangle',.12,i*.4,fxBus,.5)));[262,294,330,392].forEach((f,i)=>tone(f,f,i===3?2.2:.5,'sawtooth',.05,i*.4,fxBus,.4));noise(2.5,8000,.06,1.2,fxBus,'highpass')},
+ door(){noise(.5,180,.5,0,fxBus,'lowpass');tone(70,48,.5,'sine',.4,0,fxBus,.4);tone(320,260,.6,'sawtooth',.025,.05,fxBus,.3);noise(.12,900,.35,.45)},
  bell(){[1,2.76,5.4].forEach((m,i)=>tone(880*m,880*m,1.6/(i+1),'sine',.12/(i+1),0,fxBus,.6))}
 };
 /* ===== música generativa ===== */
