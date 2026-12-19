@@ -78,6 +78,17 @@ section[hidden]{display:none!important}
 .node.exam .ic{background:var(--red)}
 .side{display:flex;flex-direction:column;gap:12px}
 .big{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;min-height:62px}
+.big.asc{background:linear-gradient(135deg,#c9a227,#8a6a12);color:#fff;border:0;box-shadow:0 0 0 0 #c9a22780;animation:ascP 2.2s infinite}
+.big.asc.wait{animation:none;background:#6b5a2a;opacity:.85}
+@keyframes ascP{70%{box-shadow:0 0 0 12px #c9a22700}100%{box-shadow:0 0 0 0 #c9a22700}}
+.tmr{position:relative;height:22px;border-radius:11px;background:light-dark(#eee6d6,#2b2a33);overflow:hidden;margin:8px 0}
+.tmr i{position:absolute;inset:0 auto 0 0;background:#4cc38a;transition:width 1s linear}
+.tmr.low i{background:#e0604f}
+.tmr b{position:relative;display:block;text-align:center;font-size:13px;line-height:22px}
+.acta{font-family:Georgia,serif;line-height:1.5}
+.acta h3{text-align:center;letter-spacing:.08em;margin:6px 0}
+.acta .av{width:120px;margin:0 auto;display:block}
+@media (prefers-reduced-motion:reduce){.big.asc{animation:none}}
 .big .em{font-size:26px;flex:none}
 .big small{display:block;font-weight:600;opacity:.8;font-size:13px}
 .mods{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
@@ -258,6 +269,7 @@ button,.opt,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <ul class="path" id="path"></ul>
     </div>
     <div class="side">
+      <button type="button" class="big asc" id="bAsc" style="display:none"><span class="em">📜</span><span><span id="ascT">Examen de ascenso</span><small id="ascS">Ya podés concursar</small></span></button>
       <button type="button" class="big dark" id="bRep"><span class="em">📥</span><span><span id="repT">Bandeja de pendientes</span><small id="repS">Lo que respondiste vuelve con plazo para fijarlo</small></span></button>
       <button type="button" class="big ghost" id="bErr" style="display:none"><span class="em">🔍</span><span>Detectá el error<small id="errS">Proyectos con un error escondido</small></span></button>
       <button type="button" class="big ghost" id="bFic"><span class="em">🗂️</span><span>Buscá el fallo<small id="ficS">Identificá el precedente por su doctrina</small></span></button>
@@ -314,6 +326,7 @@ button,.opt,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   <div class="card panel">
     <div class="row" style="justify-content:space-between"><span><span class="tag" id="qtag">Caso</span> <small class="muted" id="qmeta"></small></span><button type="button" class="ghost snd" id="audX">Salir</button></div>
     <div class="carat" id="carat"></div>
+    <div class="tmr" id="tmr" hidden><i id="tmrB"></i><b id="tmrN"></b></div>
     <p class="qtxt" id="qtxt"></p>
     <div class="opts" id="opts"></div>
     <div class="fb" id="fb" hidden aria-live="polite">
@@ -2991,7 +3004,7 @@ const RANKS=[[0,'Meritori'],[150,'Auxiliar'],[400,'Prosecretari'],[800,'Secretar
 const PLACE=['Mesa de Entradas','Oficina del juzgado','Despacho de Prosecretaría','Secretaría de la sala de audiencias','Estrado del Juzgado','Cámara','Tribunal Superior de Justicia'];
 const PLATE=['MESA DE ENTRADAS','OFICINA','PROSECRETARÍA'];
 function rankMin(g,v){const it=CAT[g].it.find(x=>x[0]===v);return it&&it[3]||0}
-function fixOutfit(){const a=S.perfil?.av;if(a&&rankMin('ropa',a.ropa)>rankIdx())a.ropa='azul'}
+function fixOutfit(){if(S.rk==null)S.rk=xpRank(S.xp);S.asc=S.asc||{};const a=S.perfil?.av;if(a&&rankMin('ropa',a.ropa)>rankIdx())a.ropa='azul'}
 const NIVEL=['Mesa de Entradas','Auxiliar','Prosecretaría','Secretaría','Juzgado','Cámara','Tribunal Superior'];
 function rankName(i){return NIVEL[i]}
 const fresh=()=>({v:1,t:0,perfil:null,xp:0,coins:20,own:[],streak:{n:0,last:''},salas:{},q:{},exam:{best:0,stars:0},ex:{},mod:'vg',cards:{},medals:[],fic:{}});
@@ -3011,7 +3024,61 @@ async function initCloud(){
 }
 
 /* ================= helpers de progreso ================= */
-function rankIdx(xp=S.xp){let i=0;RANKS.forEach((r,j)=>{if(xp>=r[0])i=j});return i}
+function xpRank(xp=S.xp){let i=0;RANKS.forEach((r,j)=>{if(xp>=r[0])i=j});return i}
+function rankIdx(){return S.rk??xpRank()}
+/* ===== Examen de ascenso ===== */
+const ASC=[null,
+ {n:10,p:.6,t:['doc','vf'],tit:'Examen para Auxiliar'},
+ {n:12,p:.65,t:['doc','vf','car'],fic:3,tit:'Examen para Prosecretaría'},
+ {n:15,p:.7,t:['doc','vf','car','caso'],fic:3,err:3,tit:'Examen para Secretaría'},
+ {n:20,p:.75,t:['caso','doc','vf','car'],fic:3,err:3,time:45,tit:'Concurso de la Magistratura'},
+ {n:20,p:.8,t:['caso','doc','car'],caso:10,fic:2,err:4,time:40,tit:'Concurso para la Cámara'},
+ {n:25,p:.8,t:['caso','doc','vf','car'],caso:8,fic:4,err:5,time:40,tit:'Concurso para el Tribunal Superior'}];
+function ascNext(){const r=rankIdx()+1;return r<RANKS.length&&S.xp>=RANKS[r][0]?r:0}
+function ascWait(){const f=S.asc&&S.asc.fail;return !!f&&f===today()&&dueList().length>0}
+function playedMods(){const m=new Set(Object.keys(S.q).filter(id=>QBY[id]).map(id=>QBY[id].mod));return m.size?[...m]:[MOD]}
+function roundRobin(ids){const by={};for(const id of ids)(by[QBY[id].mod]=by[QBY[id].mod]||[]).push(id);const ks=shuffle(Object.keys(by)),out=[];let k=0;while(ks.some(m=>by[m].length)){const m=ks[k++%ks.length];if(by[m].length)out.push(by[m].shift())}return out}
+function makeAsc(r){
+ const C=ASC[r],mods=playedMods(),inM=q=>mods.includes(q.mod),base=ALLQ.filter(q=>inM(q)&&q.t!=='err');
+ let errs=[],fics=[];
+ if(C.err){errs=shuffle(mods.flatMap(m=>(MODS[m].errs||[]).map(q=>q.id))).slice(0,C.err)}
+ if(C.fic){for(const m of shuffle(mods)){if(fics.length>=C.fic)break;fics.push(...makeFic(m).slice(0,C.fic-fics.length))}}
+ const need=C.n-errs.length-fics.length;let pick=[];
+ if(C.caso)pick=roundRobin(shuffle(base.filter(q=>q.t==='caso').map(q=>q.id))).slice(0,C.caso);
+ const rest=roundRobin(shuffle(base.filter(q=>C.t.includes(q.t)&&!pick.includes(q.id)).map(q=>q.id)));
+ pick.push(...rest.slice(0,need-pick.length));
+ if(pick.length<need)pick.push(...shuffle(base.filter(q=>!pick.includes(q.id)).map(q=>q.id)).slice(0,need-pick.length));
+ if(pick.length<need)pick.push(...shuffle(ALLQ.filter(q=>q.t!=='err'&&!pick.includes(q.id)).map(q=>q.id)).slice(0,need-pick.length));
+ return shuffle([...pick,...errs,...fics]);
+}
+async function startAsc(){
+ const r=ascNext();if(!r)return;
+ if(ascWait())return toast('Podés volver a rendir mañana, o antes si despejás tu bandeja de pendientes');
+ const C=ASC[r],mods=playedMods();
+ const ok=await ask2(`${C.tit}: ${C.n} preguntas ${mods.length===1?'del módulo que jugaste':`de los ${mods.length} módulos que jugaste`}. Para aprobar necesitás ${Math.ceil(C.n*C.p)} correctas (${Math.round(C.p*100)} %).${C.time?` Tenés ${C.time} segundos por pregunta.`:''} Si no aprobás, podés volver a rendir mañana o cuando despejes tu bandeja.`,'Rendir');
+ if(!ok)return;startQuiz('asc',r);
+}
+function stopTmr(){clearInterval(Q&&Q.tmr);if(Q)Q.tmr=0}
+function startTmr(){
+ const C=Q.mode==='asc'&&ASC[Q.i];$('tmr').hidden=!(C&&C.time);if(!(C&&C.time))return;
+ stopTmr();let t=C.time;const b=$('tmrB'),n=$('tmrN'),w=$('tmr');
+ const draw=()=>{b.style.width=(t/C.time*100)+'%';n.textContent=`${t} s`;w.classList.toggle('low',t<=10)};
+ b.style.transition='none';draw();void b.offsetWidth;b.style.transition='';
+ Q.tmr=setInterval(()=>{t--;draw();if(t<=0){stopTmr();if(!Q.lock){toast('Se terminó el tiempo');choose(-1)}}},1000);
+}
+function acta(r){
+ const nm=S.perfil?.nombre||'N. N.',n=100+((S.xp*7+r*131)%880),d=new Date().toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+ const items=Object.values(CAT).flatMap(c=>c.it.filter(x=>x[3]===r).map(x=>x[2]));
+ const lugar=PLACE[r];
+ $('dlgIn').innerHTML=`<div class="acta"><svg class="av" viewBox="-70 -62 140 170" aria-hidden="true">${portrait(S.perfil?.av||DEF,true)}</svg>
+ <h3>ACUERDO N.º ${n} · SERIE «A»</h3>
+ <p>En la ciudad de Córdoba, a ${d}, visto el resultado del ${ASC[r].tit.replace(/^Examen/,'examen').replace(/^Concurso/,'concurso')} y la aptitud demostrada,</p>
+ <p style="text-align:center;font-weight:700;letter-spacing:.1em">SE RESUELVE:</p>
+ <p>Desígnase a <b>${esc(nm)}</b> para desempeñarse en <b>${esc(lugar)}</b>, con el nivel de ${esc(rankName(r))}. Tómese juramento, protocolícese y hágase saber.</p>
+ ${items.length?`<p class="muted" style="font-family:inherit">Se habilitó en el vestuario: ${items.map(esc).join(', ')}.</p>`:''}
+ <div class="row" style="justify-content:flex-end"><button type="button" id="dY">${r>=4?'Prestar juramento':'Asumir el cargo'}</button></div></div>`;
+ const dl=$('dlg');$('dY').onclick=()=>{dl.close();sfx.gavel&&sfx.gavel();confetti()};dl.oncancel=null;dl.showModal();
+}
 function trato(){return S.perfil?.trato||'a'}
 function starsTotal(){return SALAS.reduce((a,s)=>a+(S.salas[s.id]?.stars||0),0)+(EX().stars||0)}
 function allStars(){const m0=MOD;let t=0;for(const m in MODS){setMod(m);t+=starsTotal()}setMod(m0);return t}
@@ -3041,8 +3108,8 @@ function hud(){
  const a=S.perfil?.av||DEF;$('meav').innerHTML=portrait(a,false);
  const i=rankIdx(),lo=RANKS[i][0],hi=RANKS[i+1]?.[0];
  $('rk').textContent=(S.perfil?.nombre?S.perfil.nombre+' · ':'')+rankName(i);
- $('xpb').style.width=(hi?Math.round((S.xp-lo)/(hi-lo)*100):100)+'%';
- $('me').title=`${S.xp} puntos de experiencia`+(hi?` · ${hi-S.xp} para pasar a ${rankName(i+1)}`:'');
+ $('xpb').style.width=(hi?Math.min(100,Math.max(0,Math.round((S.xp-lo)/(hi-lo)*100))):100)+'%';
+ $('me').title=`${S.xp} puntos de experiencia`+(hi?(S.xp>=hi?` · ya podés rendir el examen para ${rankName(i+1)}`:` · ${hi-S.xp} para rendir el examen de ${rankName(i+1)}`):'');
  $('coins').textContent=S.coins;$('streak').textContent=S.streak.n;
 }
 
@@ -3095,7 +3162,9 @@ function lightWindows(anim){
 /* ================= hub ================= */
 function renderHub(){
  hud();lightWindows(true);
- const nm=S.perfil?.nombre;{const ri=rankIdx(),nx=RANKS[ri+1];$('hi').textContent=(nm?`${nm} · `:'')+`Trabajás en: ${PLACE[ri]}`+(nx?` · faltan ${nx[0]-S.xp} XP para pasar a ${rankName(ri+1)}`:'');}
+ const nm=S.perfil?.nombre;{const ri=rankIdx(),nx=RANKS[ri+1];$('hi').textContent=(nm?`${nm} · `:'')+`Trabajás en: ${PLACE[ri]}`+(nx?(S.xp>=nx[0]?` · ya podés rendir el examen para ${rankName(ri+1)}`:` · faltan ${nx[0]-S.xp} XP para rendir el examen de ${rankName(ri+1)}`):'');
+  const ar=ascNext(),w=ar&&ascWait(),b=$('bAsc');b.style.display=ar?'':'none';b.classList.toggle('wait',!!w);
+  if(ar){$('ascT').textContent=ASC[ar].tit;$('ascS').textContent=w?`No aprobaste hoy. Volvés a rendir mañana o al despejar tu bandeja (${dueList().length})`:`Estás en condiciones de concursar para ${rankName(ar)} · ${ASC[ar].n} preguntas`}}
  let nx=SALAS.findIndex((s,i)=>salaOpen(i)&&!((S.salas[s.id]?.stars||0)>=1));
  let exNext=nx<0&&examOpen()&&!((EX().stars||0)>=1);
  if(nx<0&&!exNext){nx=SALAS.findIndex(s=>(S.salas[s.id]?.stars||0)<3);if(nx<0&&(EX().stars||0)<3)exNext=true}
@@ -3256,16 +3325,17 @@ function startQuiz(mode,i){
  else if(mode==='err')list=shuffle((MODS[MOD].errs||[]).map(q=>q.id));
  else if(mode==='sala')list=SALAS[i].qs.map(q=>q.id);
  else if(mode==='rep')list=dueList(i).slice(0,12);
+ else if(mode==='asc')list=makeAsc(i);
  else list=shuffle(ALLQ.filter(q=>q.mod===MOD&&q.t!=='err').map(q=>q.id)).slice(0,15);
  if(!list.length)return toast('No hay preguntas pendientes');
- Q={mode,i,list,n:0,res:[],xp:0,coins:0,combo:0,newCards:[],rank0:rankIdx()};
+ Q={mode,i,list,n:0,res:[],xp:0,coins:0,combo:0,newCards:[],rank0:rankIdx(),asc0:ascNext()};
  drawStage();show('aud');audio();ask();
 }
 /* Carátula ficticia del expediente: número estable por sala */
 function caratula(q,sala,si){
  const M=MODS[q.mod],h=[...(q.mod+(sala?.id||''))].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),n=(h%9e6+1e6).toLocaleString('es-AR');
  const ri=rankIdx(),dep=['Mesa de Entradas','Oficina del juzgado','Prosecretaría','Secretaría','Juzgado','Cámara','Sala Penal del TSJ'][ri];
- const tit=Q.mode==='fic'?`Fichero de jurisprudencia · ${M.n}`:q.t==='err'?`Proyecto de resolución · ${M.n}`:`«N. N. — ${M.n}» · ${sala?esc(sala.n):''}`;
+ const tit=Q.mode==='asc'?`${ASC[Q.i].tit} · ${q.t==='err'?'Proyecto de resolución':M.n}`:Q.mode==='fic'?`Fichero de jurisprudencia · ${M.n}`:q.t==='err'?`Proyecto de resolución · ${M.n}`:`«N. N. — ${M.n}» · ${sala?esc(sala.n):''}`;
  return`<b>EXPTE. SAC ${n}</b><span>${tit}</span><small>${dep}${Q.mode==='sala'?` · Sala ${si}`:''}</small>`;
 }
 function ask(){
@@ -3273,12 +3343,13 @@ function ask(){
  const MS=MODS[q.mod].salas,sala=MS.find(s=>s.id===q.sala),si=MS.indexOf(sala)+1;
  $('prog').innerHTML=Q.list.map((_,j)=>`<i class="${j<Q.n?(Q.res[j]?'ok':'ko'):j===Q.n?'cur':''}"></i>`).join('');
  $('qtag').textContent=TAGS[q.t];$('qtag').className='tag '+q.t;
- $('qmeta').textContent=(Q.mode==='sala'?`Pregunta ${Q.n+1} de ${Q.list.length}`:Q.mode==='fic'?`Fichero de ${MODS[q.mod].corto} · ${Q.n+1} de ${Q.list.length}`:Q.mode==='err'?`Revisión de proyectos · ${Q.n+1} de ${Q.list.length}`:`${Q.mode==='rep'?'Bandeja':'Examen'} · ${Q.n+1} de ${Q.list.length} · ${Q.mode==='rep'?MODS[q.mod].corto+' · ':''}Sala ${si}`);
+ $('qmeta').textContent=(Q.mode==='sala'?`Pregunta ${Q.n+1} de ${Q.list.length}`:Q.mode==='fic'?`Fichero de ${MODS[q.mod].corto} · ${Q.n+1} de ${Q.list.length}`:Q.mode==='err'?`Revisión de proyectos · ${Q.n+1} de ${Q.list.length}`:Q.mode==='asc'?`${ASC[Q.i].tit} · ${Q.n+1} de ${Q.list.length} · ${MODS[q.mod].corto}`:`${Q.mode==='rep'?'Bandeja':'Examen'} · ${Q.n+1} de ${Q.list.length} · ${Q.mode==='rep'?MODS[q.mod].corto+' · ':''}Sala ${si}`);
  $('carat').innerHTML=caratula(q,sala,si);
  $('fb').hidden=true;$('stamp').classList.remove('on');
  const order=q.t==='vf'||q.t==='err'?q.o.map((_,j)=>j):shuffle(q.o.map((_,j)=>j));Q.order=order;
  $('opts').className='opts'+(q.t==='vf'?' vfrow':q.t==='err'?' errp':'');
  $('opts').innerHTML=order.map((j,pos)=>`<button type="button" class="opt" data-j="${j}"><span class="k">${'abcd'[pos]}</span><span>${esc(q.o[j])}</span></button>`).join('');
+ startTmr();
  typeQ(q.t==='err'?`${q.q} Uno de estos fragmentos tiene un error. ¿Cuál?`:q.q);
 }
 let typer=0;
@@ -3297,7 +3368,7 @@ function record(q,ok){
  return first;
 }
 function choose(j){
- if(!Q||Q.lock)return;Q.lock=true;clearInterval(typer);$('qtxt').textContent=Q.q.t==='err'?`${Q.q.q} Uno de estos fragmentos tiene un error. ¿Cuál?`:Q.q.q;$('secr').querySelector('.p').classList.remove('talk');
+ if(!Q||Q.lock)return;Q.lock=true;stopTmr();clearInterval(typer);$('qtxt').textContent=Q.q.t==='err'?`${Q.q.q} Uno de estos fragmentos tiene un error. ¿Cuál?`:Q.q.q;$('secr').querySelector('.p').classList.remove('talk');
  const q=Q.q,ok=j===q.k,fallo=ALLF[q.f];
  const hadCard=cardUnlocked(q.f);
  const first=record(q,ok);Q.res[Q.n]=ok;
@@ -3320,7 +3391,7 @@ function choose(j){
   $('fbh').textContent=q.t==='err'?(ok?['¡Bien visto!','Error detectado','¡Buen ojo!'][Math.random()*3|0]:'El error estaba en otro lado'):ok?['¡Bien resuelto!','¡Exacto!','Correcto','¡Impecable!'][Math.random()*4|0]:'No es así';
   $('gain').innerHTML=xp||co?`<span>+${xp} XP</span><span>+${co} <i class="mon"></i></span>`:'';
   const pos=Q.order.indexOf(q.k);
-  $('why').textContent=q.t==='err'?`${ok?'':`El error estaba en el fragmento ${'abcd'[pos]}. `}${q.w}`:(ok?'':`La respuesta correcta es la ${'abcd'[pos]}: ${q.o[q.k]}. `)+q.w;
+  $('why').textContent=(j<0?'Se terminó el tiempo. ':'')+(q.t==='err'?`${ok?'':`El error estaba en el fragmento ${'abcd'[pos]}. `}${q.w}`:(ok?'':`La respuesta correcta es la ${'abcd'[pos]}: ${q.o[q.k]}. `)+q.w);
   $('cita').textContent=q.c;$('pg').textContent=`📖 ${(ALLF[q.f]&&ALLF[q.f].tomo)||MODS[q.mod].tomo}, p. ${q.p}`;$('fal').textContent=fallo.full;
   $('next').textContent=Q.n<Q.list.length-1?'Siguiente':'Ver resultado';
   hud();if(co)bump('cn');
@@ -3331,7 +3402,7 @@ $('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)choose(+b.dataset.j)
 $('next').onclick=()=>{if(Q.n<Q.list.length-1){Q.n++;ask();$('sala').scrollIntoView({behavior:'smooth',block:'start'})}else finish()};
 function ask2(msg,ok){return new Promise(res=>{$('dlgIn').innerHTML=`<p style="font-size:18px;margin:0 0 14px">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button type="button" class="ghost" id="dN">Cancelar</button><button type="button" id="dY">${esc(ok)}</button></div>`;
  const d=$('dlg');const done=v=>{d.close();res(v)};$('dN').onclick=()=>done(false);$('dY').onclick=()=>done(true);d.oncancel=()=>res(false);d.showModal()})}
-$('audX').onclick=async()=>{if(Q&&Q.n>0&&!(await ask2(rankIdx()<3?'¿Dejar el expediente? Lo que ya respondiste queda guardado.':'¿Salir de la audiencia? Lo que ya respondiste queda guardado.','Salir')))return;Q=null;renderHub();show('hub')};
+$('audX').onclick=async()=>{if(Q&&Q.mode==='asc'&&!Q.lock)stopTmr();if(Q&&Q.n>0&&!(await ask2(rankIdx()<3?'¿Dejar el expediente? Lo que ya respondiste queda guardado.':'¿Salir de la audiencia? Lo que ya respondiste queda guardado.','Salir'))){if(Q&&Q.mode==='asc'&&!Q.lock)startTmr();return}stopTmr();Q=null;renderHub();show('hub')};
 addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea'))return;
  if(!$('aud').hidden&&Q){const k='abcd'.indexOf(e.key.toLowerCase()),n='1234'.indexOf(e.key),p=k>=0?k:n;
@@ -3360,20 +3431,26 @@ function finish(){
   if(pct===1&&!(S.ex['err_'+MOD])){S.ex['err_'+MOD]=1;S.coins+=20;Q.coins+=20;bonus.push('+20 monedas por tu primera revisión perfecta del módulo')}
  }else if(Q.mode==='fic'){$('finS').textContent='FICHERO DE JURISPRUDENCIA';$('finT').textContent=pct===1?'¡Fichero impecable!':pct>=.7?'Buen manejo del fichero':'Hay fichas para repasar';
   if(pct===1){S.coins+=10;Q.coins+=10;bonus.push('+10 monedas por identificar todos los precedentes')}
+ }else if(Q.mode==='asc'){const C=ASC[Q.i],need=Math.ceil(C.n*C.p);$('finS').textContent=C.tit.toUpperCase();
+  if(ok>=need){S.rk=Q.i;S.asc={};S.coins+=30;Q.coins+=30;$('finT').textContent='¡Aprobaste!';bonus.push('+30 monedas por aprobar el examen');Q.asced=1}
+  else{S.asc={fail:today()};$('finT').textContent='No alcanzó esta vez';bonus.push(`Necesitabas ${need} correctas. Podés volver a rendir mañana, o antes si despejás tu bandeja de pendientes`)}
  }else{$('finS').textContent='BANDEJA DE PENDIENTES';$('finT').textContent=pct>=.8?'¡Bandeja despachada!':'Despacho terminado'}
  {const ko=Q.res.filter(x=>!x).length;if(ko&&Q.mode!=='fic')bonus.push(`📥 ${ko} ${ko===1?'expediente volvió':'expedientes volvieron'} a tu bandeja con plazo para hoy`)}
  const r1=rankIdx();if(r1>Q.rank0)bonus.unshift(`⬆ ¡Ascenso! Pasaste a ${PLACE[r1]}`);if(r1!==Q.rank0)drawStage();
+ {const a1=ascNext();if(a1&&!Q.asc0&&Q.mode!=='asc')bonus.unshift(`📜 Estás en condiciones de concursar para ${rankName(a1)}. Rendí el examen desde el Palacio`)}
  save();hud();
- $('stars').innerHTML=Q.mode==='rep'?'':[0,1,2].map(k=>`<span class="${k<stars?'on':''}" style="animation-delay:${.2+k*.25}s">★</span>`).join('');
+ $('stars').innerHTML=Q.mode==='rep'||Q.mode==='asc'?'':[0,1,2].map(k=>`<span class="${k<stars?'on':''}" style="animation-delay:${.2+k*.25}s">★</span>`).join('');
  $('tot').innerHTML=`<div><b>${ok}/${tot}</b>correctas</div><div><b>+${Q.xp}</b>XP</div><div><b>+${Q.coins}</b>monedas</div>`;
  $('bann').innerHTML=bonus.map(b=>`<div class="banner">${esc(b)}</div>`).join('');
  $('newc').innerHTML=Q.newCards.length?`<p style="grid-column:1/-1;margin:0;font-weight:700">Figuritas nuevas para tu álbum</p>`+Q.newCards.map(f=>cardHTML(f,true)).join(''):'';
- $('finA').textContent=Q.mode==='rep'?'Seguir despachando':Q.mode==='fic'?'Otra ronda':Q.mode==='err'?'Revisar de nuevo':'Repetir';$('finA').hidden=Q.mode==='rep'&&!dueList(Q.i).length;$('finB').textContent=Q.mode==='rep'?'Volver a la bandeja':'Volver al Palacio';
+ $('finA').hidden=false;$('finA').textContent=Q.mode==='rep'?'Seguir despachando':Q.mode==='fic'?'Otra ronda':Q.mode==='err'?'Revisar de nuevo':'Repetir';$('finA').hidden=(Q.mode==='rep'&&!dueList(Q.i).length)||Q.mode==='asc';$('finB').textContent=Q.mode==='rep'?'Volver a la bandeja':'Volver al Palacio';
  show('fin');
  if(stars>=2||r1>Q.rank0||Q.newCards.length)confetti();
  if(stars>=1||Q.mode==='rep')sfx.fanfare();
+ if(Q.asced){const ar=Q.i;setTimeout(()=>acta(ar),900)}
 }
 $('finA').onclick=()=>{const m=Q.mode,i=Q.i;if(m==='sala'||m==='rep')startQuiz(m,i);else startQuiz(m)};
+$('bAsc').onclick=()=>startAsc();
 $('finB').onclick=()=>{if(Q&&Q.mode==='rep'){renderBan();show('ban')}else{renderHub();show('hub')}};
 
 /* ================= álbum ================= */
@@ -3395,7 +3472,7 @@ function renderDat(){
  try{$('code').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){$('code').value=''}
 }
 $('cpy').onclick=async()=>{const t=$('code');t.select();try{await navigator.clipboard.writeText(t.value);toast('Código copiado')}catch(e){document.execCommand&&document.execCommand('copy');toast('Seleccioné el código: copialo')}};
-$('imp').onclick=async()=>{try{const r=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!r||r.v!==1)throw 0;if(!(await ask2('¿Reemplazar tu avance actual por el del código?','Reemplazar')))return;S={...fresh(),...r};save();refresh();toast('Avance importado');renderDat()}catch(e){toast('Ese código no es válido')}};
+$('imp').onclick=async()=>{try{const r=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!r||r.v!==1)throw 0;if(!(await ask2('¿Reemplazar tu avance actual por el del código?','Reemplazar')))return;S={...fresh(),...r};fixOutfit();save();refresh();toast('Avance importado');renderDat()}catch(e){toast('Ese código no es válido')}};
 $('rst').onclick=async()=>{if(!(await ask2('¿Borrar todo tu avance, monedas y personaje? No se puede deshacer.','Borrar todo')))return;S=fresh();save();refresh();openVes(true)};
 
 /* ================= sonido ================= */
