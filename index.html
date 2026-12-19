@@ -3166,29 +3166,52 @@ const ASC=[null,
  {n:20,p:.75,t:['caso','doc','vf','car'],fic:3,err:3,time:45,tit:'Concurso de la Magistratura'},
  {n:20,p:.8,t:['caso','doc','car'],caso:10,fic:2,err:4,time:40,tit:'Concurso para la Cámara'},
  {n:25,p:.8,t:['caso','doc','vf','car'],caso:8,fic:4,err:5,time:40,tit:'Concurso para el Tribunal Superior'}];
-function ascNext(){const r=rankIdx()+1;return r<RANKS.length&&S.xp>=RANKS[r][0]?r:0}
+const REQ=[null,{n:1,must:[]},{n:3,must:['pr']},{n:5,must:['nu','pp']},{n:8,must:['pe','tn','pc']},{n:12,must:['rc','ps']},{n:16,must:['cd','ho']}];
+function modOk(m){return !!MODS[m]&&S.medals.includes(MODS[m].medal)}
+function okMods(){return Object.keys(MODS).filter(modOk)}
+function ascReq(r){const R0=REQ[r],have=okMods().length,miss=R0.must.filter(m=>MODS[m]&&!modOk(m)),xp=S.xp>=RANKS[r][0];return{r,xp,xpFalta:Math.max(0,RANKS[r][0]-S.xp),have,n:R0.n,miss,ok:xp&&have>=R0.n&&!miss.length}}
+function ascTarget(){const r=rankIdx()+1;return r<RANKS.length?r:0}
+function ascNext(){const r=ascTarget();return r&&ascReq(r).ok?r:0}
+function reqTxt(q){const p=[];p.push(q.xp?'Experiencia ✓':`Faltan ${q.xpFalta} XP`);p.push(`Módulos aprobados ${Math.min(q.have,q.n)} de ${q.n}${q.have>=q.n?' ✓':''}`);if(q.miss.length)p.push('Falta: '+q.miss.map(m=>MODS[m].corto).join(', '));return p.join(' · ')}
+function showReq(){const r=ascTarget();if(!r)return;const q=ascReq(r),R0=REQ[r];
+ const li=(ok,t,m)=>`<li style="margin:6px 0">${ok?'✅':'⬜'} ${m?`<button type="button" class="ghost" data-gm="${m}" style="padding:4px 10px">${t}</button>`:t}</li>`;
+ const libres=Object.keys(MODS).filter(m=>!R0.must.includes(m)&&!modOk(m));
+ $('dlgIn').innerHTML=`<h2 style="margin:0 0 6px">${esc(ASC[r].tit)}</h2><p class="muted" style="margin:0 0 10px">Requisitos para concursar para ${esc(rankName(r))}. Un módulo queda aprobado cuando aprobás su examen (70 %) y ganás la medalla.</p>
+ <ul style="list-style:none;padding:0;margin:0">${li(q.xp,q.xp?`Experiencia: ${RANKS[r][0]} XP`:`Experiencia: te faltan ${q.xpFalta} XP`)}
+ ${R0.must.filter(m=>MODS[m]).map(m=>li(modOk(m),`Obligatorio: ${esc(MODS[m].n)}`,modOk(m)?'':m)).join('')}
+ ${li(q.have>=q.n,`Módulos aprobados en total: ${q.have} de ${q.n}`)}</ul>
+ ${q.have<q.n&&libres.length?`<p class="muted" style="margin:10px 0 4px">Podés sumar cualquiera de estos:</p><div class="row" style="flex-wrap:wrap;gap:6px">${libres.map(m=>`<button type="button" class="ghost" data-gm="${m}" style="padding:4px 10px">${esc(MODS[m].corto)}</button>`).join('')}</div>`:''}
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" id="dlgX">Cerrar</button></div>`;
+ const d=$('dlg');d.oncancel=null;$('dlgX').onclick=()=>d.close();
+ $('dlgIn').onclick=e=>{const b=e.target.closest('[data-gm]');if(!b)return;d.close();setMod(b.dataset.gm);S.mod=MOD;save();renderHub();$('modT').scrollIntoView({behavior:'smooth',block:'start'})};
+ d.showModal()}
 function ascWait(){const f=S.asc&&S.asc.fail;return !!f&&f===today()&&dueList().length>0}
-function playedMods(){const m=new Set(Object.keys(S.q).filter(id=>QBY[id]).map(id=>QBY[id].mod));return m.size?[...m]:[MOD]}
+
 function roundRobin(ids){const by={};for(const id of ids)(by[QBY[id].mod]=by[QBY[id].mod]||[]).push(id);const ks=shuffle(Object.keys(by)),out=[];let k=0;while(ks.some(m=>by[m].length)){const m=ks[k++%ks.length];if(by[m].length)out.push(by[m].shift())}return out}
 function makeAsc(r){
- const C=ASC[r],mods=playedMods(),inM=q=>mods.includes(q.mod),base=ALLQ.filter(q=>inM(q)&&q.t!=='err');
+ const C=ASC[r],mods=okMods().length?okMods():[MOD],must=REQ[r].must.filter(m=>mods.includes(m));
+ const base=ALLQ.filter(q=>mods.includes(q.mod)&&q.t!=='err');
  let errs=[],fics=[];
  if(C.err){errs=shuffle(mods.flatMap(m=>(MODS[m].errs||[]).map(q=>q.id))).slice(0,C.err)}
  if(C.fic){for(const m of shuffle(mods)){if(fics.length>=C.fic)break;fics.push(...makeFic(m).slice(0,C.fic-fics.length))}}
- const need=C.n-errs.length-fics.length;let pick=[];
- if(C.caso)pick=roundRobin(shuffle(base.filter(q=>q.t==='caso').map(q=>q.id))).slice(0,C.caso);
- const rest=roundRobin(shuffle(base.filter(q=>C.t.includes(q.t)&&!pick.includes(q.id)).map(q=>q.id)));
- pick.push(...rest.slice(0,need-pick.length));
- if(pick.length<need)pick.push(...shuffle(base.filter(q=>!pick.includes(q.id)).map(q=>q.id)).slice(0,need-pick.length));
- if(pick.length<need)pick.push(...shuffle(ALLQ.filter(q=>q.t!=='err'&&!pick.includes(q.id)).map(q=>q.id)).slice(0,need-pick.length));
+ const need=C.n-errs.length-fics.length,pick=[];
+ const take=(pool,k)=>{if(k<=0)return;const ids=pool.filter(q=>!pick.includes(q.id));
+  const pref=C.caso?ids.filter(q=>q.t==='caso'):[];const pc=roundRobin(shuffle(pref.map(q=>q.id))).slice(0,Math.min(k,Math.round(k*C.caso/C.n)));pick.push(...pc);
+  const t1=roundRobin(shuffle(ids.filter(q=>C.t.includes(q.t)&&!pick.includes(q.id)).map(q=>q.id)));pick.push(...t1.slice(0,k-pc.length));
+  const got=pc.length+Math.min(t1.length,k-pc.length);if(got<k)pick.push(...shuffle(ids.filter(q=>!pick.includes(q.id)).map(q=>q.id)).slice(0,k-got))};
+ const nm=must.length?Math.ceil(need/2):0;
+ take(base.filter(q=>must.includes(q.mod)),nm);
+ take(base.filter(q=>!must.includes(q.mod)),need-pick.length);
+ take(base,need-pick.length);
  return shuffle([...pick,...errs,...fics]);
 }
+let ASCL=null;
 async function startAsc(){
- const r=ascNext();if(!r)return;
+ const r=ascNext();if(!r)return showReq();
  if(ascWait())return toast('Podés volver a rendir mañana, o antes si despejás tu bandeja de pendientes');
- const C=ASC[r],mods=playedMods();
- const ok=await ask2(`${C.tit}: ${C.n} preguntas ${mods.length===1?'del módulo que jugaste':`de los ${mods.length} módulos que jugaste`}. Para aprobar necesitás ${Math.ceil(C.n*C.p)} correctas (${Math.round(C.p*100)} %).${C.time?` Tenés ${C.time} segundos por pregunta.`:''} Si no aprobás, podés volver a rendir mañana o cuando despejes tu bandeja.`,'Rendir');
- if(!ok)return;startQuiz('asc',r);
+ const C=ASC[r],mods=okMods(),L=makeAsc(r),n=L.length,mu=REQ[r].must.filter(m=>MODS[m]).map(m=>MODS[m].corto);
+ const ok=await ask2(`${C.tit}: ${n} preguntas de ${mods.length===1?'tu módulo aprobado':`tus ${mods.length} módulos aprobados`}${mu.length?`, con más peso en ${mu.join(' y ')}`:''}. Para aprobar necesitás ${Math.ceil(n*C.p)} correctas (${Math.round(C.p*100)} %).${C.time?` Tenés ${C.time} segundos por pregunta.`:''} Si no aprobás, podés volver a rendir mañana o cuando despejes tu bandeja.`,'Rendir');
+ if(!ok)return;ASCL=L;startQuiz('asc',r);
 }
 function stopTmr(){clearInterval(Q&&Q.tmr);if(Q)Q.tmr=0}
 function startTmr(){
@@ -3241,7 +3264,7 @@ function hud(){
  const i=rankIdx(),lo=RANKS[i][0],hi=RANKS[i+1]?.[0];
  $('rk').textContent=(S.perfil?.nombre?S.perfil.nombre+' · ':'')+rankName(i);
  $('xpb').style.width=(hi?Math.min(100,Math.max(0,Math.round((S.xp-lo)/(hi-lo)*100))):100)+'%';
- $('me').title=`${S.xp} puntos de experiencia`+(hi?(S.xp>=hi?` · ya podés rendir el examen para ${rankName(i+1)}`:` · ${hi-S.xp} para rendir el examen de ${rankName(i+1)}`):'');
+ $('me').title=`${S.xp} puntos de experiencia`+(hi?(ascNext()?` · ya podés rendir el examen para ${rankName(i+1)}`:` · ${reqTxt(ascReq(i+1))}`):'');
  $('coins').textContent=S.coins;$('streak').textContent=S.streak.n;
 }
 
@@ -3294,9 +3317,10 @@ function lightWindows(anim){
 /* ================= hub ================= */
 function renderHub(){
  hud();lightWindows(true);
- const nm=S.perfil?.nombre;{const ri=rankIdx(),nx=RANKS[ri+1];$('hi').textContent=(nm?`${nm} · `:'')+`Trabajás en: ${PLACE[ri]}`+(nx?(S.xp>=nx[0]?` · ya podés rendir el examen para ${rankName(ri+1)}`:` · faltan ${nx[0]-S.xp} XP para rendir el examen de ${rankName(ri+1)}`):'');
-  const ar=ascNext(),w=ar&&ascWait(),b=$('bAsc');b.style.display=ar?'':'none';b.classList.toggle('wait',!!w);
-  if(ar){$('ascT').textContent=ASC[ar].tit;$('ascS').textContent=w?`No aprobaste hoy. Volvés a rendir mañana o al despejar tu bandeja (${dueList().length})`:`Estás en condiciones de concursar para ${rankName(ar)} · ${ASC[ar].n} preguntas`}}
+ const nm=S.perfil?.nombre;{const ri=rankIdx(),nx=RANKS[ri+1];$('hi').textContent=(nm?`${nm} · `:'')+`Trabajás en: ${PLACE[ri]}`+(nx?(ascNext()?` · ya podés rendir el examen para ${rankName(ri+1)}`:` · próximo cargo: ${rankName(ri+1)}`):'');
+  const at=ascTarget(),ar=ascNext(),w=ar&&ascWait(),b=$('bAsc');b.style.display=at?'':'none';b.classList.toggle('wait',!!w||!ar);
+  if(at&&!ar){$('ascT').textContent=`Requisitos para ${rankName(at)}`;$('ascS').textContent=reqTxt(ascReq(at))}
+  if(ar){$('ascT').textContent=ASC[ar].tit;$('ascS').textContent=w?`No aprobaste hoy. Volvés a rendir mañana o al despejar tu bandeja (${dueList().length})`:`Cumplís los requisitos para concursar para ${rankName(ar)}`}}
  let nx=SALAS.findIndex((s,i)=>salaOpen(i)&&!((S.salas[s.id]?.stars||0)>=1));
  let exNext=nx<0&&examOpen()&&!((EX().stars||0)>=1);
  if(nx<0&&!exNext){nx=SALAS.findIndex(s=>(S.salas[s.id]?.stars||0)<3);if(nx<0&&(EX().stars||0)<3)exNext=true}
@@ -3458,7 +3482,7 @@ function startQuiz(mode,i){
  else if(mode==='err')list=shuffle((MODS[MOD].errs||[]).map(q=>q.id));
  else if(mode==='sala')list=SALAS[i].qs.map(q=>q.id);
  else if(mode==='rep')list=dueList(i).slice(0,12);
- else if(mode==='asc')list=makeAsc(i);
+ else if(mode==='asc'){list=ASCL||makeAsc(i);ASCL=null}
  else list=shuffle(ALLQ.filter(q=>q.mod===MOD&&q.t!=='err').map(q=>q.id)).slice(0,15);
  if(!list.length)return toast('No hay preguntas pendientes');
  Q={mode,i,list,n:0,res:[],xp:0,coins:0,combo:0,newCards:[],rank0:rankIdx(),asc0:ascNext()};
@@ -3564,7 +3588,7 @@ function finish(){
   if(pct===1&&!(S.ex['err_'+MOD])){S.ex['err_'+MOD]=1;S.coins+=20;Q.coins+=20;bonus.push('+20 monedas por tu primera revisión perfecta del módulo')}
  }else if(Q.mode==='fic'){$('finS').textContent='FICHERO DE JURISPRUDENCIA';$('finT').textContent=pct===1?'¡Fichero impecable!':pct>=.7?'Buen manejo del fichero':'Hay fichas para repasar';
   if(pct===1){S.coins+=10;Q.coins+=10;bonus.push('+10 monedas por identificar todos los precedentes')}
- }else if(Q.mode==='asc'){const C=ASC[Q.i],need=Math.ceil(C.n*C.p);$('finS').textContent=C.tit.toUpperCase();
+ }else if(Q.mode==='asc'){const C=ASC[Q.i],need=Math.ceil(Q.list.length*C.p);$('finS').textContent=C.tit.toUpperCase();
   if(ok>=need){S.rk=Q.i;S.asc={};S.coins+=30;Q.coins+=30;$('finT').textContent='¡Aprobaste!';bonus.push('+30 monedas por aprobar el examen');Q.asced=1}
   else{S.asc={fail:today()};$('finT').textContent='No alcanzó esta vez';bonus.push(`Necesitabas ${need} correctas. Podés volver a rendir mañana, o antes si despejás tu bandeja de pendientes`)}
  }else{$('finS').textContent='BANDEJA DE PENDIENTES';$('finT').textContent=pct>=.8?'¡Bandeja despachada!':'Despacho terminado'}
