@@ -363,6 +363,29 @@ main>section:not([hidden]){animation:secin .35s ease-out}
 body.tlow::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:radial-gradient(ellipse at center,transparent 55%,#5a0000aa 100%);animation:vig 1s ease-in-out infinite}
 @keyframes vig{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){main>section:not([hidden]){animation:none}#sala{transition:none}.stage.tense::after{animation:none}body.tlow::after{animation:none}}
+
+/* ===== credibilidad y victoria ===== */
+.cred{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px;font-size:13px}
+.cred .lb{font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:var(--muted)}
+.cred .sg{display:flex;gap:3px}
+.cred i{display:block;width:22px;height:12px;border-radius:3px;background:linear-gradient(#5fd08a,#2e8b57);box-shadow:inset 0 -2px 0 #0003,0 0 6px #2e8b5755;transition:background .3s,opacity .3s,transform .3s}
+.cred i.off{background:var(--line);box-shadow:none;opacity:.6}
+.cred i.brk{animation:brk .7s ease-out}
+@keyframes brk{0%{transform:scale(1.4);background:#ff5a4a}30%{transform:scale(.7) rotate(12deg)}100%{transform:none}}
+.cred.low i:not(.off){background:linear-gradient(#ff9b6a,#c0392b);animation:lowp .8s ease-in-out infinite alternate}
+@keyframes lowp{to{box-shadow:0 0 12px #ff5a4a}}
+.cred small{color:var(--muted);font-weight:700}
+.cred.low small,.cred.out small{color:var(--red)}
+.grade{display:inline-flex;flex-direction:column;align-items:center;margin:6px auto 0;opacity:0;transform:scale(2.6) rotate(-14deg)}
+.grade.on{animation:gradein .5s cubic-bezier(.5,0,.4,1.4) .1s both}
+@keyframes gradein{0%{opacity:0;transform:scale(2.6) rotate(-14deg)}70%{opacity:1;transform:scale(.92) rotate(-8deg)}100%{opacity:1;transform:rotate(-8deg)}}
+.grade b{font:400 64px/1 "DM Serif Display",Georgia,serif;width:96px;height:96px;display:grid;place-items:center;border-radius:50%;border:5px double currentColor}
+.grade span{font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px;margin-top:4px}
+.grade em{font-style:normal;font-weight:800;font-size:12px;color:#fff;background:var(--red);padding:2px 8px;border-radius:6px;margin-top:4px;animation:pop .4s .5s both}
+.grade.gS{color:#b8860b;text-shadow:0 0 18px #f0d36a}.grade.gS b{background:radial-gradient(#fff6c8,#f0d36a33)}
+.grade.gA{color:#2e8b57}.grade.gB{color:#2f6db0}.grade.gC{color:#8a6d1c}.grade.gD{color:var(--red)}
+.fstat{font-size:14px;font-weight:700;margin:6px 0 2px}
+@media (prefers-reduced-motion:reduce){.grade{opacity:1;transform:rotate(-8deg)}.grade.on{animation:none}.cred i.brk,.cred.low i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -449,6 +472,7 @@ body.tlow::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5
   <div class="card panel">
     <div class="row" style="justify-content:space-between"><span><span class="tag" id="qtag">Caso</span> <small class="muted" id="qmeta"></small></span><button type="button" class="ghost snd" id="audX">Salir</button></div>
     <div class="carat" id="carat"></div>
+    <div class="cred" id="cred" hidden></div>
     <div class="tmr" id="tmr" hidden><i id="tmrB"></i><b id="tmrN"></b></div>
     <p class="qtxt" id="qtxt"></p>
     <div class="opts" id="opts"></div>
@@ -467,6 +491,8 @@ body.tlow::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5
     <small class="muted" id="finS" style="font-weight:700;letter-spacing:.06em"></small>
     <h2 id="finT" style="font-size:34px;margin-top:4px"></h2>
     <div class="stars" id="stars"></div>
+    <div class="grade" id="grade" aria-live="polite"></div>
+    <div class="fstat muted" id="fstat"></div>
     <div class="tot" id="tot"></div>
     <div id="bann"></div>
     <div class="album" id="newc" style="max-width:660px;margin:12px auto"></div>
@@ -3849,9 +3875,18 @@ function startQuiz(mode,i){
  else if(mode==='asc'){list=ASCL||makeAsc(i);ASCL=null}
  else list=shuffle(ALLQ.filter(q=>q.mod===MOD&&q.t!=='err').map(q=>q.id)).slice(0,15);
  if(!list.length)return toast('No hay preguntas pendientes');
- setTimeout(()=>heat(0));Q={mode,i,list,n:0,res:[],xp:0,coins:0,combo:0,newCards:[],rank0:rankIdx(),asc0:ascNext()};
+ setTimeout(()=>heat(0));Q={mode,i,list,n:0,res:[],xp:0,coins:0,combo:0,maxc:0,t0:Date.now(),newCards:[],rank0:rankIdx(),asc0:ascNext()};credInit();
  drawStage();tickClock();show('aud');audio();cine(mode,i);ask();
 }
+/* ===== barra de credibilidad: cuántos errores te quedan para aprobar ===== */
+function credPass(){if(!Q)return 0;return Q.mode==='asc'?ASC[Q.i].p:Q.mode==='sala'?.6:Q.mode==='exam'||Q.mode==='err'?.7:0}
+function credInit(){const el=$('cred');const p=credPass();if(!p){el.hidden=true;return}const L=Q.list.length,allow=L-Math.ceil(L*p);Q.allow=allow;el.hidden=false;
+ el.innerHTML=`<span class="lb">Credibilidad</span><span class="sg">${Array.from({length:Math.max(1,allow+1)},(_,k)=>`<i data-k="${k}"></i>`).join('')}</span><small id="credT"></small>`;credDraw(false)}
+function credDraw(hit){const el=$('cred');if(el.hidden||!Q)return;const ko=Q.res.filter(x=>x===false).length,left=Q.allow-ko,segs=[...el.querySelectorAll('i')];
+ segs.forEach((g,k)=>{const off=k>=segs.length-ko;g.classList.toggle('off',off);if(hit&&off&&k===segs.length-ko){g.classList.add('brk');setTimeout(()=>g.classList.remove('brk'),700)}});
+ el.classList.toggle('low',left===0);el.classList.toggle('out',left<0);
+ const goal=Q.mode==='sala'?'la estrella':'aprobar';$('credT').textContent=left<0?`Sin margen: ya no alcanza para ${goal}`:left===0?'¡Un error más y no alcanza!':`Margen: ${left} ${left===1?'error':'errores'}`;
+ if(hit&&!RM()){shake(el,6,300);if(left<0&&left===-1)toast(`Ya no alcanza para ${goal}. Seguí: cada respuesta suma.`)}}
 /* ===== transiciones de cine ===== */
 function cineLabel(mode,i){return mode==='sala'?[`Sala ${i+1}`,SALAS[i].n]:mode==='exam'?['Examen del módulo',MODS[MOD].n]:mode==='asc'?[ASC[i].tit,'Que tengas suerte']:mode==='rep'?['Bandeja de pendientes','A despachar']:mode==='err'?['Revisión de proyectos',MODS[MOD].n]:mode==='fic'?['Fichero de jurisprudencia',MODS[MOD].n]:['','']}
 function cine(mode,i){document.querySelectorAll('.cine').forEach(e=>e.remove());if(RM())return;const doors=rankIdx()>=3||mode==='asc',[t1,t2]=cineLabel(mode,i);
@@ -3915,7 +3950,7 @@ function choose(j){
  else Q.combo=0;
  S.xp+=xp;S.coins+=co;Q.xp+=xp;Q.coins+=co;
  if(!hadCard&&cardUnlocked(q.f)){Q.newCards.push(q.f);S.cards[q.f]=Date.now();setTimeout(()=>sfx.card(),1500)}
- save();heat(Q.combo);
+ save();heat(Q.combo);Q.maxc=Math.max(Q.maxc,Q.combo);credDraw(!ok);
  if(Q.mode==='rep'&&ok){const pl=document.querySelector('#sala .pile');if(pl&&pl.children.length>1){const t=pl.lastElementChild;t.classList.add('gone');setTimeout(()=>t.remove(),700)}}
  {const bt=[...$('opts').children].find(b=>+b.dataset.j===j),B=bt?ctr(bt):{x:innerWidth/2,y:innerHeight/2};
   if(bt&&bt.animate&&!RM())bt.animate([{transform:'scale(1)'},{transform:'scale(1.05)',offset:.25},{transform:'scale(1.05)',offset:.7},{transform:'scale(1)'}],{duration:260});
@@ -3961,14 +3996,14 @@ function finish(){
  if(Q.mode==='sala'){const s=SALAS[Q.i],r=S.salas[s.id]||{best:0,stars:0,done:0};
   const gained=Math.max(0,stars-r.stars);if(gained){S.coins+=gained*10;Q.coins+=gained*10;bonus.push(`+${gained*10} monedas por ${gained===1?'una estrella nueva':gained+' estrellas nuevas'}`)}
   if(!r.done&&stars>=1){S.xp+=20;Q.xp+=20;bonus.push('+20 XP por completar la sala')}
-  r.best=Math.max(r.best,ok);r.stars=Math.max(r.stars,stars);r.done=r.done||stars>=1?1:0;S.salas[s.id]=r;
+  Q.rec=r.best>0&&ok>r.best;r.best=Math.max(r.best,ok);r.stars=Math.max(r.stars,stars);r.done=r.done||stars>=1?1:0;S.salas[s.id]=r;
   $('finS').textContent=`SALA ${Q.i+1}`;$('finT').textContent=stars?s.n:'Hay que volver a intentarlo';
   if(stars>=1&&!r.was){r.was=1;if(Q.i<SALAS.length-1)bonus.push(`Se abrió la Sala ${Q.i+2}: ${SALAS[Q.i+1].n}`)}
   if(stars>=1&&Q.i===SALAS.length-1)bonus.push('¡Se habilitó el Examen del módulo!');
  }else if(Q.mode==='exam'){const r=EX(),md=MODS[MOD].medal;const gained=Math.max(0,stars-(r.stars||0));
   if(gained){S.coins+=gained*20;Q.coins+=gained*20;bonus.push(`+${gained*20} monedas por estrellas del examen`)}
   if(pct>=.7&&!S.medals.includes(md)){S.medals.push(md);S.xp+=100;Q.xp+=100;bonus.push(`🏅 Medalla «${md}» y +100 XP`)}
-  r.best=Math.max(r.best||0,ok);r.stars=Math.max(r.stars||0,stars);
+  Q.rec=(r.best||0)>0&&ok>r.best;r.best=Math.max(r.best||0,ok);r.stars=Math.max(r.stars||0,stars);
   $('finS').textContent='EXAMEN DEL MÓDULO';$('finT').textContent=pct>=.7?'¡Examen aprobado!':'Examen no aprobado';
  }else if(Q.mode==='err'){$('finS').textContent='REVISIÓN DE PROYECTOS';$('finT').textContent=pct===1?'¡Todos los errores detectados!':pct>=.7?'Buena revisión':'Hay proyectos para volver a revisar';
   if(pct===1&&!(S.ex['err_'+MOD])){S.ex['err_'+MOD]=1;S.coins+=20;Q.coins+=20;bonus.push('+20 monedas por tu primera revisión perfecta del módulo')}
@@ -3986,6 +4021,10 @@ function finish(){
  $('tot').innerHTML=`<div><b data-pre="" data-to="${ok}">0</b>de ${tot} correctas</div><div><b data-pre="+" data-to="${Q.xp}">+0</b>XP</div><div><b data-pre="+" data-to="${Q.coins}">+0</b>monedas</div>`;
  setTimeout(()=>$('tot').querySelectorAll('b').forEach((b,i)=>setTimeout(()=>countUp(b,+b.dataset.to),i*180)),300);
  setTimeout(()=>$('stars').querySelectorAll('span.on').forEach((sp,k)=>setTimeout(()=>{const C=ctr(sp);FX.burst(C.x,C.y,{n:18,v:4});sfx.tick()},420+k*250)),0);
+ {const g=pct===1?'S':pct>=.9?'A':pct>=.75?'B':pct>=.6?'C':'D',GN={S:'Impecable',A:'Sobresaliente',B:'Muy bien',C:'Aprobado',D:'A repasar'},sec=Math.round((Date.now()-Q.t0)/1000);
+  const ge=$('grade');ge.className='grade g'+g;ge.innerHTML=`<b>${g}</b><span>${GN[g]}</span>${Q.rec?'<em>¡Récord!</em>':''}`;ge.classList.remove('on');
+  $('fstat').textContent=`Racha máxima x${Q.maxc} · ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} min`;
+  setTimeout(()=>{ge.classList.add('on');setTimeout(()=>{sfx.stamp();const C=ctr(ge);if(g==='S'||g==='A')FX.burst(C.x,C.y,{n:40,v:6});shake(document.querySelector('#fin .card'),g==='S'?7:4,300)},380)},Q.mode==='rep'||Q.mode==='asc'?500:1250)}
  $('bann').innerHTML=bonus.map(b=>`<div class="banner">${esc(b)}</div>`).join('');
  $('newc').innerHTML=Q.newCards.length?`<p style="grid-column:1/-1;margin:0;font-weight:700">Figuritas nuevas para tu álbum</p>`+Q.newCards.map(f=>cardHTML(f,true)).join(''):'';
  $('finA').hidden=false;$('finA').textContent=Q.mode==='rep'?'Seguir despachando':Q.mode==='fic'?'Otra ronda':Q.mode==='err'?'Revisar de nuevo':'Repetir';$('finA').hidden=(Q.mode==='rep'&&!dueList(Q.i).length)||Q.mode==='asc';$('finB').textContent=Q.mode==='rep'?'Volver a la bandeja':'Volver al Palacio';
