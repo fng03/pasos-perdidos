@@ -327,6 +327,8 @@ button,.opt,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @keyframes dropk{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(14px);opacity:0}}
 #nervB .bub{animation:pop .35s cubic-bezier(.2,1.6,.4,1) both;transform-box:fill-box;transform-origin:bottom center}
 .pile rect.gone{animation:sheet .7s ease-in forwards}
+.cas-in{animation:casIn .45s ease-out both}@keyframes casIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cas-in{animation:none}}
 @keyframes sheet{to{transform:translate(160px,-120px) rotate(35deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){#palacio .px{transition:none}#palacio .tw,#palacio .bird,#palacio .lamp,.mote,.p .bob,#secr.nerv,#nervB .drop{animation:none!important}#palacio .bird{display:none}}
 
@@ -3521,8 +3523,10 @@ function portrait(a,big){
 
 /* ================= estado ================= */
 const RANKS=[[0,'Meritori'],[150,'Auxiliar'],[400,'Prosecretari'],[800,'Secretari'],[1400,'Juez'],[2200,'Camarista'],[3200,'Vocal del TSJ']];
-const PLACE=['Mesa de Entradas','Oficina del juzgado','Despacho de Prosecretaría','Secretaría de la sala de audiencias','Estrado del Juzgado','Cámara','Tribunal Superior de Justicia'];
-const PLATE=['MESA DE ENTRADAS','OFICINA','PROSECRETARÍA'];
+const PLACE=['Mesa de Entradas','Oficina del juzgado','Despacho de Prosecretaría','Secretaría del juzgado','Juzgado','Cámara','Tribunal Superior de Justicia'];
+const PLATE=['MESA DE ENTRADAS','OFICINA','PROSECRETARÍA','SECRETARÍA','DESPACHO DEL JUEZ','CÁMARA','VOCALÍA'];
+/* La sala de audiencias (con martillo) recién aparece en el Juzgado, y sólo en salas, exámenes y ascensos. Despachar lo vencido, el fichero y la revisión de proyectos son siempre trabajo de escritorio. */
+function inCourt(){return rankIdx()>=4&&!!Q&&['sala','exam','asc'].includes(Q.mode)}
 function rankMin(g,v){const it=CAT[g].it.find(x=>x[0]===v);return it&&it[3]||0}
 function fixOutfit(){if(S.rk==null)S.rk=xpRank(S.xp);S.asc=S.asc||{};const a=S.perfil?.av;if(a&&rankMin('ropa',a.ropa)>rankIdx())a.ropa='azul'}
 const NIVEL=['Mesa de Entradas','Auxiliar','Prosecretaría','Secretaría','Juzgado','Cámara','Tribunal Superior'];
@@ -3620,7 +3624,7 @@ function acta(r){
  <p>Desígnase a <b>${esc(nm)}</b> para desempeñarse en <b>${esc(lugar)}</b>, con el nivel de ${esc(rankName(r))}. Tómese juramento, protocolícese y hágase saber.</p>
  ${items.length?`<p class="muted" style="font-family:inherit">Se habilitó en el vestuario: ${items.map(esc).join(', ')}.</p>`:''}
  <div class="row" style="justify-content:flex-end"><button type="button" id="dY">${r>=4?'Prestar juramento':'Asumir el cargo'}</button></div></div>`;
- const dl=$('dlg');$('dY').onclick=()=>{dl.close();sfx.gavel();setTimeout(()=>sfx.bell(),500);confetti()};dl.oncancel=null;dl.showModal();sfx.open();
+ const dl=$('dlg');$('dY').onclick=()=>{dl.close();(r>=4?sfx.gavel:sfx.stamp)();setTimeout(()=>sfx.bell(),500);confetti()};dl.oncancel=null;dl.showModal();sfx.open();
 }
 function trato(){return S.perfil?.trato||'a'}
 function starsTotal(){return SALAS.reduce((a,s)=>a+(S.salas[s.id]?.stars||0),0)+(EX().stars||0)}
@@ -3784,7 +3788,7 @@ const BRIEF=[
  {k:'ANTES DE PROVEER',who:'La oficial de Mesa de Entradas',txt:'te pasa el expediente y te marca lo que tenés que saber antes de proveer.',go:'Atender el expediente',fondo:'codigos',av:{piel:'#9a6443',pelo:'largo',cpelo:'#1f1510',ropa:'gris',acc:'nada',lentes:'no',barba:'no'}},
  {k:'FICHERO DE JURISPRUDENCIA',who:'El oficial primero',txt:'repasa con vos el fichero de jurisprudencia antes de que contestes las consultas del despacho.',go:'Contestar las consultas',fondo:'codigos',av:{piel:'#f6d6be',pelo:'corto',cpelo:'#8a5a2b',ropa:'verde',acc:'corbata',lentes:'rect',barba:'bigote'}},
  {k:'REVISIÓN DEL PROYECTO',who:'La secretaria del juzgado',txt:'revisa con vos los precedentes antes de que proyectes la resolución.',go:'Proyectar la resolución',fondo:'ventana',av:{piel:'#e9b892',pelo:'melena',cpelo:'#5a3a22',ropa:'azul',acc:'perlas',lentes:'no',barba:'no'}},
- {k:'PREPARACIÓN DE LA AUDIENCIA',who:'El juez',txt:'repasa con vos la jurisprudencia aplicable antes de la audiencia.',go:'Ir a la audiencia',fondo:'ventana',av:{piel:'#e9b892',pelo:'corto',cpelo:'#9c9c9c',ropa:'toga',acc:'nada',lentes:'media',barba:'no'}},
+ {k:'CONSULTA DEL JUEZ',who:'El juez',txt:'repasa con vos la jurisprudencia aplicable antes de que firmes el despacho del día.',go:'Pasar al despacho',fondo:'ventana',av:{piel:'#e9b892',pelo:'corto',cpelo:'#9c9c9c',ropa:'toga',acc:'nada',lentes:'media',barba:'no'}},
  {k:'MEMO DEL SECRETARIO',who:'El secretario',txt:'te deja un memo con los fallos clave antes de que presidas la audiencia.',go:'Presidir la audiencia',fondo:'biblio',av:{piel:'#f6d6be',pelo:'corto',cpelo:'#8a5a2b',ropa:'verde',acc:'corbata',lentes:'rect',barba:'bigote'}},
  {k:'INFORME DE RELATORÍA',who:'La relatora de la Cámara',txt:'te presenta el informe de relatoría antes del acuerdo.',go:'Pasar al acuerdo',fondo:'biblio',av:{piel:'#c98d63',pelo:'melena',cpelo:'#9c9c9c',ropa:'gris',acc:'perlas',lentes:'media',barba:'no'}},
  {k:'INFORME DE RELATORÍA',who:'La Relatoría del TSJ',txt:'te presenta el informe con los precedentes de la Sala antes del acuerdo.',go:'Pasar al acuerdo',fondo:'biblio',av:{piel:'#c98d63',pelo:'melena',cpelo:'#9c9c9c',ropa:'gris',acc:'perlas',lentes:'media',barba:'no'}}
@@ -3811,8 +3815,9 @@ function pile(x,y,n,h,w){const C=['#e9dcc0','#f2e8cf','#d9c9a3','#efe3c6','#e4d4
 function pileN(){return Math.max(1,Math.min(12,dueList().length))}
 function drawStage(){
  const a=S.perfil?.av||DEF,i=rankIdx();
- $('sala').setAttribute('aria-label',i<3?`${PLACE[i]}: trabajás en tu escritorio y el secretario te trae el expediente.`:i===3?'Sala de audiencias: estás en la Secretaría y el juez te consulta.':'Sala de audiencias: presidís el estrado y el secretario lee la causa.');
- $('sala').innerHTML=(i<3?officeSVG(a,i):courtSVG(a,i))+`<rect id="flash" width="960" height="300" fill="#fff" opacity="0" pointer-events="none"/>${phase()==='noc'?'<rect width="960" height="300" fill="#0b1430" opacity=".16" pointer-events="none"/>':''}
+ const court=inCourt();
+ $('sala').setAttribute('aria-label',!court?(Q&&Q.mode==='rep'?`${PLACE[i]}: estás frente a la computadora despachando lo vencido y lo pasás al casillero.`:`${PLACE[i]}: trabajás en tu escritorio y el secretario te trae el expediente.`):'Sala de audiencias: presidís el estrado y el secretario lee la causa.');
+ $('sala').innerHTML=(court?courtSVG(a,i):officeSVG(a,i))+`<rect id="flash" width="960" height="300" fill="#fff" opacity="0" pointer-events="none"/>${phase()==='noc'?'<rect width="960" height="300" fill="#0b1430" opacity=".16" pointer-events="none"/>':''}
  <g transform="translate(480 130)"><g id="stamp"><rect x="-190" y="-42" width="380" height="84" rx="12" fill="none" stroke-width="8" id="stR"/><text id="stT" y="18" text-anchor="middle" font-family="DM Serif Display,Georgia,serif" font-size="54" letter-spacing="2">CORRECTO</text></g></g>`;
 }
 function tickClock(){const h=$('clkH');if(!h||$('aud').hidden)return;const d=new Date(),s=d.getSeconds(),m=d.getMinutes()+s/60,hr=d.getHours()%12+m/60;h.setAttribute('transform',`rotate(${hr*30})`);$('clkM').setAttribute('transform',`rotate(${m*6})`);$('clkS').setAttribute('transform',`rotate(${s*6})`)}
@@ -3820,8 +3825,14 @@ setInterval(tickClock,1000);
 const NPC_SEC={piel:'#f6d6be',pelo:'corto',cpelo:'#8a5a2b',ropa:'verde',acc:'corbata',lentes:'rect',barba:'bigote'};
 const NPC_JUEZ={piel:'#e9b892',pelo:'corto',cpelo:'#9c9c9c',ropa:'toga',acc:'nada',lentes:'media',barba:'no'};
 function selloSVG(x,y){return`<g id="sello" transform="translate(${x} ${y})"><g class="sl"><ellipse cx="0" cy="-30" rx="9" ry="8" fill="#7a1f17"/><rect x="-3" y="-24" width="6" height="16" fill="#5a3a22"/><rect x="-14" y="-9" width="28" height="9" rx="2" fill="#3a3a44"/></g></g>`}
+/* Casillero: adonde va lo que se despacha (modo «Despachar lo vencido») */
+function casillero(){const L='ABCDEFGHIJKLMNOPQRST';let g=`<rect x="690" y="14" width="250" height="196" rx="3" fill="#8a6238"/><rect x="690" y="14" width="250" height="18" fill="#6b4429"/><text x="815" y="27" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-weight="700" font-size="11" letter-spacing="1.5" fill="#f4e7c8">CASILLEROS</text><g id="cas">`;
+ for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=698+c*48,y=38+r*42;g+=`<g class="cl"><rect x="${x}" y="${y}" width="42" height="36" fill="#4e301c"/><rect x="${x}" y="${y+28}" width="42" height="8" fill="#a8865a"/><text x="${x+21}" y="${y+35}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="7" font-weight="700" fill="#3a2414">${L[r*5+c]}</text></g>`}
+ return g+'</g>'}
+function casPut(){const cells=[...document.querySelectorAll('#cas .cl')].filter(c=>!c.dataset.f);if(!cells.length)return;const c=cells[Math.random()*Math.min(6,cells.length)|0],r=c.querySelector('rect'),x=+r.getAttribute('x'),y=+r.getAttribute('y');c.dataset.f=1;
+ c.insertAdjacentHTML('beforeend',`<rect class="cas-in" x="${x+5}" y="${y+6}" width="32" height="22" fill="#efe3c6" stroke="#b49b6e"/><rect class="cas-in" x="${x+8}" y="${y+10}" width="18" height="3" fill="#c9a227"/>`);try{sfx.page()}catch(e){}}
 function officeSVG(a,i){
- const desp=i===2,wall=desp?'#b89a72':'#d9d1bd',wall2=desp?'#a3865f':'#c9c0a9',wood=desp?['#6b4429','#4e301c']:['#c9a77a','#a8865a'];
+ const desp=i>=2,rep=!!Q&&Q.mode==='rep',wall=desp?'#b89a72':'#d9d1bd',wall2=desp?'#a3865f':'#c9c0a9',wood=desp?['#6b4429','#4e301c']:['#c9a77a','#a8865a'];
  const folders=(x,y)=>Array.from({length:9},(_,k)=>`<rect x="${x+k*24}" y="${y}" width="20" height="44" rx="2" fill="${['#c9a227','#4f8fc8','#b8392b','#e8e0cc','#3f6b3f'][k%5]}"/><rect x="${x+k*24+4}" y="${y+8}" width="12" height="8" fill="#fffdf6"/>`).join('');
  const books=(x,y)=>Array.from({length:12},(_,k)=>`<rect x="${x+k*18}" y="${y+(k%3)}" width="15" height="${42-(k%3)}" fill="${['#7a1f17','#1f3354','#2e4429','#5b3a22'][k%4]}"/><rect x="${x+k*18+3}" y="${y+10}" width="9" height="3" fill="#c9a227"/>`).join('');
  return`<rect width="960" height="300" fill="${wall}"/><rect y="200" width="960" height="12" fill="${wall2}"/>
@@ -3831,9 +3842,9 @@ function officeSVG(a,i){
   :`<rect x="250" y="34" width="150" height="100" rx="4" fill="#b98a55" stroke="#8a6238" stroke-width="5"/><rect x="262" y="46" width="40" height="34" fill="#fff6b0" transform="rotate(-5 282 63)"/><rect x="312" y="50" width="44" height="30" fill="#bfe0f2" transform="rotate(4 334 65)"/><rect x="352" y="88" width="36" height="34" fill="#f7c6c6" transform="rotate(-3 370 105)"/><rect x="270" y="90" width="60" height="30" fill="#fff"/>`}
  <g transform="translate(560 60)"><circle r="26" fill="#fff" stroke="#3a3a44" stroke-width="5"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>`<path d="M0 -21V-18" transform="rotate(${k*30})" stroke="#3a3a44" stroke-width="2"/>`).join('')}<path id="clkH" d="M0 0V-12" stroke="#222" stroke-width="3.4" stroke-linecap="round"/><path id="clkM" d="M0 0V-18" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><path id="clkS" d="M0 3V-19" stroke="#b8392b" stroke-width="1.2" stroke-linecap="round"/><circle r="2.2" fill="#222"/></g>
  ${phase()!=='noc'?`<polygon points="50,30 200,30 420,236 160,236" fill="#fff6d8" opacity="${phase()==='ata'?.1:.13}" pointer-events="none"/><g pointer-events="none">${dust(90,330,60,230,16)}</g>`:`<polygon points="470,0 490,0 560,236 400,236" fill="#ffe9a8" opacity=".08"/>`}
- <rect x="690" y="14" width="250" height="190" fill="${desp?'#5b3a22':'#9aa3ad'}"/>
+ ${rep?casillero():`<rect x="690" y="14" width="250" height="190" fill="${desp?'#5b3a22':'#9aa3ad'}"/>
  ${[24,80,136].map(y=>`<rect x="690" y="${y+46}" width="250" height="6" fill="${desp?'#3b2414':'#6f7882'}"/>`).join('')}
- ${[24,80,136].map(y=>desp?books(700,y+4):folders(700,y+2)).join('')}
+ ${[24,80,136].map(y=>desp?books(700,y+4):folders(700,y+2)).join('')}`}
  <rect x="40" y="186" width="180" height="10" fill="${wood[0]}"/><rect x="48" y="196" width="164" height="56" fill="${wood[1]}"/>
  ${avatar({piel:'#9a6443',pelo:'largo',cpelo:'#1f1510',ropa:'gris',acc:'nada',lentes:'no',barba:'no'},{x:130,y:152,sc:.55})}
  <rect x="150" y="150" width="54" height="36" rx="3" fill="#2a2f3a"/><rect x="154" y="154" width="46" height="26" fill="#6fa8d6"/>
@@ -3911,7 +3922,7 @@ function credDraw(hit){const el=$('cred');if(el.hidden||!Q)return;const ko=Q.res
  if(hit&&!RM()){shake(el,6,300);if(left<0&&left===-1)toast(`Ya no alcanza para ${goal}. Seguí: cada respuesta suma.`)}}
 /* ===== transiciones de cine ===== */
 function cineLabel(mode,i){return mode==='sala'?[`Sala ${i+1}`,SALAS[i].n]:mode==='exam'?['Examen del módulo',MODS[MOD].n]:mode==='asc'?[ASC[i].tit,'Que tengas suerte']:mode==='rep'?['Bandeja de pendientes','A despachar']:mode==='err'?['Revisión de proyectos',MODS[MOD].n]:mode==='fic'?['Fichero de jurisprudencia',MODS[MOD].n]:['','']}
-function cine(mode,i){document.querySelectorAll('.cine').forEach(e=>e.remove());if(RM())return;const doors=rankIdx()>=3||mode==='asc',[t1,t2]=cineLabel(mode,i);
+function cine(mode,i){document.querySelectorAll('.cine').forEach(e=>e.remove());if(RM())return;const doors=inCourt(),[t1,t2]=cineLabel(mode,i);
  const d=document.createElement('div');d.className='cine '+(doors?'doors':'folder')+(mode==='asc'?' asc':'');d.setAttribute('aria-hidden','true');
  d.innerHTML=doors?`<div class="lf"><i></i></div><div class="rt"><i></i></div><div class="lab"><small>${esc(t1)}</small><b>${esc(t2)}</b></div>`
   :`<div class="lf"></div><div class="rt"><span class="tab">EXPTE.</span></div><div class="lab"><small>${esc(t1)}</small><b>${esc(t2)}</b></div>`;
@@ -3950,7 +3961,7 @@ function ask(){nervClear();$('aud').querySelector('.stage').classList.toggle('te
 let typer=0;
 function typeQ(t){
  const el=$('qtxt'),sec=$('secr').querySelector('.p');clearInterval(typer);el.textContent='';let i=0;sec.classList.add('talk');zoomTo('secr',true);
- const step=()=>{i=Math.min(t.length,i+3);el.textContent=t.slice(0,i);if(i%6===0)(rankIdx()<3?sfx.type:sfx.blip)();if(i>=t.length){clearInterval(typer);sec.classList.remove('talk');setTimeout(()=>{if(Q&&!Q.lock)zoomTo('secr',false)},500)}};
+ const step=()=>{i=Math.min(t.length,i+3);el.textContent=t.slice(0,i);if(i%6===0)(!inCourt()?sfx.type:sfx.blip)();if(i>=t.length){clearInterval(typer);sec.classList.remove('talk');setTimeout(()=>{if(Q&&!Q.lock)zoomTo('secr',false)},500)}};
  typer=setInterval(step,16);
  el.onclick=()=>{clearInterval(typer);el.textContent=t;sec.classList.remove('talk')};
 }
@@ -3973,7 +3984,7 @@ function choose(j){
  S.xp+=xp;S.coins+=co;Q.xp+=xp;Q.coins+=co;
  if(!hadCard&&cardUnlocked(q.f)){Q.newCards.push(q.f);S.cards[q.f]=Date.now();setTimeout(()=>sfx.card(),1500)}
  save();heat(Q.combo);Q.maxc=Math.max(Q.maxc,Q.combo);credDraw(!ok);
- if(Q.mode==='rep'&&ok){const pl=document.querySelector('#sala .pile');if(pl&&pl.children.length>1){const t=pl.lastElementChild;t.classList.add('gone');setTimeout(()=>t.remove(),700)}}
+ if(Q.mode==='rep'&&ok){const pl=document.querySelector('#sala .pile');if(pl&&pl.children.length>1){const t=pl.lastElementChild;t.classList.add('gone');setTimeout(()=>t.remove(),700)}setTimeout(casPut,450)}
  {const bt=[...$('opts').children].find(b=>+b.dataset.j===j),B=bt?ctr(bt):{x:innerWidth/2,y:innerHeight/2};
   if(bt&&bt.animate&&!RM())bt.animate([{transform:'scale(1)'},{transform:'scale(1.05)',offset:.25},{transform:'scale(1.05)',offset:.7},{transform:'scale(1)'}],{duration:260});
   if(ok){setTimeout(()=>{FX.burst(B.x,B.y,{n:Q.combo>=5?44:28,v:Q.combo>=5?7:5});if(xp)flyTo(B,$('xpb').parentElement,`<b class="fx-xp">+${xp}</b>`,1,250);if(co)flyTo(B,$('cn'),'<i class="mon"></i>',Math.min(co,5),380)},240);if(q.t==='err')setTimeout(()=>slam('¡Error detectado!','err'),120)}
@@ -4002,7 +4013,7 @@ $('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)choose(+b.dataset.j)
 $('next').onclick=()=>{if(Q.n<Q.list.length-1){Q.n++;ask();$('sala').scrollIntoView({behavior:'smooth',block:'start'})}else finish()};
 function ask2(msg,ok){return new Promise(res=>{$('dlgIn').innerHTML=`<p style="font-size:18px;margin:0 0 14px">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button type="button" class="ghost" id="dN">Cancelar</button><button type="button" id="dY">${esc(ok)}</button></div>`;
  const d=$('dlg');const done=v=>{d.close();res(v)};$('dN').onclick=()=>done(false);$('dY').onclick=()=>done(true);d.oncancel=()=>res(false);d.showModal()})}
-$('audX').onclick=async()=>{if(Q&&Q.mode==='asc'&&!Q.lock)stopTmr();if(Q&&Q.n>0&&!(await ask2(rankIdx()<3?'¿Dejar el expediente? Lo que ya respondiste queda guardado.':'¿Salir de la audiencia? Lo que ya respondiste queda guardado.','Salir'))){if(Q&&Q.mode==='asc'&&!Q.lock)startTmr();return}stopTmr();Q=null;renderHub();show('hub')};
+$('audX').onclick=async()=>{if(Q&&Q.mode==='asc'&&!Q.lock)stopTmr();if(Q&&Q.n>0&&!(await ask2(!inCourt()?'¿Dejar el expediente? Lo que ya respondiste queda guardado.':'¿Salir de la audiencia? Lo que ya respondiste queda guardado.','Salir'))){if(Q&&Q.mode==='asc'&&!Q.lock)startTmr();return}stopTmr();Q=null;renderHub();show('hub')};
 addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea'))return;
  if(!$('aud').hidden&&Q){const k='abcd'.indexOf(e.key.toLowerCase()),n='1234'.indexOf(e.key),p=k>=0?k:n;
@@ -4219,7 +4230,7 @@ const amb={src:null,g:null,timer:0,kind:'',
    else if(k==='sala'){if(r<.1)noise(.05,300,.12,0,ambBus,'lowpass');else if(r>.97)noise(.4,500,.06,0,ambBus,'bandpass',.5)}
    else if(k==='plaza'){if(r<.06){const f=2500+Math.random()*1500;tone(f,f*1.3,.08,'sine',.02,0,ambBus,.4);tone(f*1.2,f,.1,'sine',.016,.12,ambBus,.4)}else if(r>.985)tone(1000,1000,1.4,'sine',.01,0,ambBus,.7)}},700)},
  stop(){clearInterval(this.timer);this.timer=0;if(this.src&&ac){const t=ac.currentTime;try{this.g.gain.setTargetAtTime(0,t,.3);this.src.forEach(s=>s.stop(t+1.5))}catch(e){}}this.src=null;this.kind=''}};
-function sceneFor(id){if(id==='aud')return Q&&Q.mode==='asc'?'tense':rankIdx()<3?'work':'sala';if(id==='cla')return rankIdx()<3?'work':'sala';if(id==='fin')return'none';return'hub'}
+function sceneFor(id){if(id==='aud')return Q&&Q.mode==='asc'?'tense':inCourt()?'sala':'work';if(id==='cla')return rankIdx()<4?'work':'sala';if(id==='fin')return'none';return'hub'}
 function sndUI(){$('snd').textContent=SND.fx?'🔊':'🔇';$('snd').setAttribute('aria-pressed',SND.fx);$('snd').setAttribute('aria-label',SND.fx?'Efectos activados':'Efectos desactivados');
  $('mus').textContent=SND.mus?'🎵':'🎵̸';$('mus').style.opacity=SND.mus?1:.45;$('mus').setAttribute('aria-pressed',SND.mus);$('mus').setAttribute('aria-label',SND.mus?'Música activada':'Música desactivada')}
 $('snd').onclick=()=>{SND.fx=!SND.fx;soundOn=SND.fx;sndSave();unlockAudio();if(fxBus)fxBus.gain.setTargetAtTime(SND.fx?1:0,ac.currentTime,.05);sndUI();if(SND.fx)sfx.click()};
@@ -4269,7 +4280,7 @@ function confetti(){
 }
 
 /* ================= navegación ================= */
-$('home').onclick=async()=>{if(!S.perfil)return;if(!$('aud').hidden&&Q&&Q.n>0&&!(await ask2(rankIdx()<3?'¿Dejar el expediente? Lo que ya respondiste queda guardado.':'¿Salir de la audiencia? Lo que ya respondiste queda guardado.','Salir')))return;Q=null;renderHub();show('hub')};
+$('home').onclick=async()=>{if(!S.perfil)return;if(!$('aud').hidden&&Q&&Q.n>0&&!(await ask2(!inCourt()?'¿Dejar el expediente? Lo que ya respondiste queda guardado.':'¿Salir de la audiencia? Lo que ya respondiste queda guardado.','Salir')))return;Q=null;renderHub();show('hub')};
 $('me').onclick=()=>{if(S.perfil)openVes(false)};
 $('bVes').onclick=()=>openVes(false);
 $('bAlb').onclick=()=>{renderAlbum();show('alb')};
