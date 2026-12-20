@@ -386,6 +386,24 @@ body.tlow::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5
 .grade.gA{color:#2e8b57}.grade.gB{color:#2f6db0}.grade.gC{color:#8a6d1c}.grade.gD{color:var(--red)}
 .fstat{font-size:14px;font-weight:700;margin:6px 0 2px}
 @media (prefers-reduced-motion:reduce){.grade{opacity:1;transform:rotate(-8deg)}.grade.on{animation:none}.cred i.brk,.cred.low i{animation:none!important}}
+
+/* ===== visor del tomo ===== */
+.tlink{all:unset;cursor:pointer;font-weight:700;color:inherit;border-bottom:2px dotted var(--gold);border-radius:2px}
+.tlink span{color:var(--gold-d);font-weight:800}
+.tlink:hover span,.tlink:focus-visible span{text-decoration:underline}
+.tlink:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+dialog.tomo{width:min(100vw,820px);max-width:100vw;height:100dvh;max-height:100dvh;margin:0 auto;padding:0;border:0;border-radius:0;background:#2a2622;color:#fff;display:none;flex-direction:column}
+dialog.tomo[open]{display:flex}
+dialog.tomo::backdrop{background:#000b}
+.tomo .th{display:flex;align-items:center;gap:6px;padding:10px 10px calc(10px);background:#1d2b44;padding-top:max(10px,env(safe-area-inset-top))}
+.tomo .th b{font:400 19px "DM Serif Display",Georgia,serif}
+.tomo .th .sp{flex:1}
+.tomo .th button{min-width:44px;min-height:40px;font-size:18px}
+.tomo .tb{flex:1;overflow:auto;padding:4px;text-align:center;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+.tomo canvas{display:inline-block;box-shadow:0 6px 24px #000a;background:#fff;max-width:none}
+.tload{max-width:520px;margin:30px auto;text-align:left;background:var(--card);color:var(--ink);padding:18px;border-radius:14px}
+.tload h3{margin-top:0;font-size:22px}
+.tload label.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;padding:10px 16px;border-radius:10px;cursor:pointer;box-shadow:0 3px 0 #0b1322}
 </style>
 </head>
 <body>
@@ -529,6 +547,9 @@ body.tlow::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5
     <div class="row" style="justify-content:space-between"><h2 style="font-size:30px">Mi progreso</h2><button type="button" class="ghost snd" id="datX">Volver</button></div>
     <p id="datE" style="margin:8px 0"></p>
     <div class="tot" id="datT" style="justify-content:flex-start"></div>
+    <h3 style="font-size:22px;margin-top:14px">Tomos para leer los fallos</h3>
+    <p class="muted" style="margin:4px 0 8px">Los PDF de los tomos quedan guardados sólo en este navegador; no se suben a ningún lado.</p>
+    <div id="datTomos"></div>
     <h3 style="font-size:22px;margin-top:14px">Copia de seguridad</h3>
     <p class="muted" style="margin:4px 0 8px">Copiá este código para pasar tu avance a otro dispositivo o al archivo descargado. Pegá un código y tocá Importar para recuperarlo.</p>
     <textarea id="code" aria-label="Código de progreso" spellcheck="false"></textarea>
@@ -538,6 +559,7 @@ body.tlow::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5
 </main>
 
 <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+<dialog id="tomoD" class="tomo" aria-label="Visor del tomo"><div class="th"><b id="tomoT">Tomo</b><span class="sp"></span><button type="button" class="ghost snd" id="tPrev" aria-label="Página anterior">‹</button><button type="button" class="ghost snd" id="tNext" aria-label="Página siguiente">›</button><button type="button" class="ghost snd" id="tZoom" aria-label="Agrandar">+</button><button type="button" class="snd" id="tX">Cerrar</button></div><div class="tb" id="tomoB"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* ===== Módulo 1: Violencia de género y familiar =====
@@ -3772,7 +3794,7 @@ function startClase(i){C={i,f:0};const s=SALAS[i],B=brief();$('claS').textConten
  $('tut').innerHTML=fondoSVG(B.fondo)+avatar(B.av,{});$('tutTx').innerHTML=`<b>${esc(B.who)}</b> ${esc(B.txt)}`;renderFicha();show('cla');audio()}
 function renderFicha(){
  const s=SALAS[C.i],f=s.clase[C.f],fa=FALLOS[f.f],el=$('ficha');
- el.innerHTML=`<h3>${esc(f.t)}</h3><p>${esc(f.x)}</p><div class="ref">📖 ${fa.tomo||TOMO}, p. ${esc(f.p)} · ${esc(fa.tr)}, «${esc(fa.car)}»</div>`;
+ el.innerHTML=`<h3>${esc(f.t)}</h3><p>${esc(f.x)}</p><div class="ref">${tomoLink(fa.tomo||TOMO,f.p)} · ${esc(fa.tr)}, «${esc(fa.car)}»</div>`;
  el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
  $('dots').innerHTML=s.clase.map((_,j)=>`<i class="${j<=C.f?'on':''}"></i>`).join('');
  $('fPrev').disabled=C.f===0;$('fNext').textContent=C.f<s.clase.length-1?'Siguiente':brief().go;
@@ -3970,7 +3992,7 @@ function choose(j){
   $('gain').innerHTML=xp||co?`<span>+${xp} XP</span><span>+${co} <i class="mon"></i></span>`:'';
   const pos=Q.order.indexOf(q.k);
   $('why').textContent=(j<0?'Se terminó el tiempo. ':'')+(q.t==='err'?`${ok?'':`El error estaba en el fragmento ${'abcd'[pos]}. `}${q.w}`:(ok?'':`La respuesta correcta es la ${'abcd'[pos]}: ${q.o[q.k]}. `)+q.w);
-  $('cita').textContent=q.c;$('pg').textContent=`📖 ${(ALLF[q.f]&&ALLF[q.f].tomo)||MODS[q.mod].tomo}, p. ${q.p}`;$('fal').textContent=fallo.full;
+  $('cita').textContent=q.c;$('pg').innerHTML=tomoLink((ALLF[q.f]&&ALLF[q.f].tomo)||MODS[q.mod].tomo,q.p);$('fal').textContent=fallo.full;
   $('next').textContent=Q.n<Q.list.length-1?'Siguiente':'Ver resultado';
   hud();if(co)bump('cn');
   $('fb').scrollIntoView({behavior:'smooth',block:'nearest'});$('next').focus({preventScroll:true});
@@ -4046,14 +4068,60 @@ function cardHTML(f,isNew){
 function renderAlbum(){$('albT').textContent='Álbum: '+MODS[MOD].corto;$('album').innerHTML=Object.keys(FALLOS).map(f=>cardHTML(f)).join('')}
 $('album').onclick=$('newc').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f,fa=ALLF[f];
  if(!cardUnlocked(f))return toast('Todavía no la desbloqueaste');
- $('dlgIn').innerHTML=`<span class="tag">${fa.tr}</span><h2 style="font-size:28px;margin:8px 0">${esc(fa.car)}</h2><p>${esc(fa.idea)}</p><div class="src"><b>Cita:</b> ${esc(fa.full)}<br><span class="pg">📖 ${fa.tomo}, pp. ${esc(fa.p)}</span></div><p class="muted" style="font-size:14px">Preguntas de este fallo: ${fallosQs(f).length}, bien respondidas: ${fallosQs(f).filter(q=>S.q[q.id]?.ok).length}. Fijación: ${Math.round(cardMastery(f)*100)}%.${cardDone(f)?' Dominada.':' Para dominarla, respondé bien todas sus preguntas y sostenelas en el repaso.'}</p><div class="row" style="justify-content:flex-end"><button type="button" id="dlgX">Cerrar</button></div>`;
+ $('dlgIn').innerHTML=`<span class="tag">${fa.tr}</span><h2 style="font-size:28px;margin:8px 0">${esc(fa.car)}</h2><p>${esc(fa.idea)}</p><div class="src"><b>Cita:</b> ${esc(fa.full)}<br><span class="pg">${tomoLink(fa.tomo,fa.p,'pp.')}</span></div><p class="muted" style="font-size:14px">Preguntas de este fallo: ${fallosQs(f).length}, bien respondidas: ${fallosQs(f).filter(q=>S.q[q.id]?.ok).length}. Fijación: ${Math.round(cardMastery(f)*100)}%.${cardDone(f)?' Dominada.':' Para dominarla, respondé bien todas sus preguntas y sostenelas en el repaso.'}</p><div class="row" style="justify-content:flex-end"><button type="button" id="dlgX">Cerrar</button></div>`;
  $('dlg').showModal();$('dlgX').onclick=()=>$('dlg').close()};
+
+/* ================= visor del tomo =================
+   El PDF lo carga cada persona desde su dispositivo: queda guardado sólo en su navegador (IndexedDB)
+   y nunca se sube a ningún lado. pdf.js (Apache 2.0) se carga recién al abrir el visor. */
+const TOMOS={'Tomo I':{k:'I',n:512,last:1023},'Tomo II':{k:'II',n:524,last:1049}};
+const tomoK=t=>(TOMOS[t]||TOMOS['Tomo I']).k,tomoName=k=>k==='I'?'Tomo I':'Tomo II';
+function tomoLink(t,p,pre='p.'){const P=parseInt(String(p).match(/\d+/)||0,10);return`<button type="button" class="tlink" data-k="${tomoK(t)}" data-p="${P}" title="Abrir el tomo en esa página">📖 ${esc(t)}, ${pre} ${esc(String(p))} <span>· Ver en el tomo</span></button>`}
+function pdfPos(k,P){return{N:k==='I'?(P<=41?(P-2)>>1:P>>1):(P-2)>>1,right:P%2===1}}
+const tdb=()=>new Promise((res,rej)=>{const r=indexedDB.open('pasos-tomos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tdbDo(mode,fn){const db=await tdb();return new Promise((res,rej)=>{const tx=db.transaction('f',mode),st=tx.objectStore('f'),r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+const tdbGet=k=>tdbDo('readonly',st=>st.get(k)),tdbPut=(k,v)=>tdbDo('readwrite',st=>st.put(v,k)),tdbDel=k=>tdbDo('readwrite',st=>st.delete(k)),tdbKeys=()=>tdbDo('readonly',st=>st.getAllKeys());
+let PDFJS=null;const DOCS={};
+async function pdfjs(){if(!PDFJS){const u=n=>new URL('lib/'+n,location.href).href;PDFJS=await import(u('pdf.min.mjs'));PDFJS.GlobalWorkerOptions.workerSrc=u('pdf.worker.min.mjs')}return PDFJS}
+async function openPdf(blob){const lib=await pdfjs();return lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise}
+async function getDoc(k){if(DOCS[k])return DOCS[k];const b=await tdbGet(k);if(!b)return null;DOCS[k]=await openPdf(b);return DOCS[k]}
+const TV={k:'I',P:1,z:1,task:null};
+function openTomo(k,P){TV.k=k;TV.P=P||1;TV.z=1;const d=$('tomoD');if(!d.open)d.showModal();sfx.page();tvRender()}
+function tvHead(){$('tomoT').textContent=`${tomoName(TV.k)} · p. ${TV.P}`;$('tZoom').textContent=TV.z>1?'−':'+';$('tZoom').setAttribute('aria-label',TV.z>1?'Achicar':'Agrandar')}
+async function tvRender(){tvHead();const B=$('tomoB');let doc;
+ try{doc=await getDoc(TV.k)}catch(e){doc=null}
+ if(!doc){B.innerHTML=`<div class="tload"><h3>Cargá tu copia del ${tomoName(TV.k)}</h3><p>Elegí el PDF del ${tomoName(TV.k)} de «Jurisprudencia penal de la CSJN y del TSJ de Córdoba» (4.ª ed., 2023) desde tu teléfono o computadora. Se guarda <b>sólo en este navegador</b>: no se sube a internet ni lo ve nadie más. Lo cargás una sola vez.</p><label class="btn">Elegir el PDF<input type="file" id="tFile" accept="application/pdf,.pdf" hidden></label><p class="muted" id="tMsg"></p></div>`;
+  $('tFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('tMsg').textContent='Abriendo el PDF…';
+   try{const d=await openPdf(f),n=d.numPages,k=n===512?'I':n===524?'II':null;
+    if(!k){$('tMsg').textContent=`Ese PDF tiene ${n} páginas y no coincide con ninguno de los dos tomos de esta edición.`;return}
+    await tdbPut(k,f);DOCS[k]=d;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+    if(k!==TV.k){toast(`Guardé el ${tomoName(k)}. Para esta página falta el ${tomoName(TV.k)}.`);tvRender();return}
+    toast(`${tomoName(k)} guardado en este navegador`);tvRender()}catch(err){$('tMsg').textContent='No pude abrir ese archivo como PDF.'}};return}
+ const {N,right}=pdfPos(TV.k,TV.P);if(N<1||N>doc.numPages){B.innerHTML='<p class="tload">Esa página no está en el PDF.</p>';return}
+ let cv=B.querySelector('canvas');if(!cv){B.innerHTML='';cv=document.createElement('canvas');B.appendChild(cv)}cv.setAttribute('aria-label',`${tomoName(TV.k)}, página ${TV.P}`);cv.setAttribute('role','img');
+ const page=await doc.getPage(N),v1=page.getViewport({scale:1}),cw=Math.max(240,B.clientWidth-8),sc=cw/(v1.width/2)*TV.z,dpr=Math.min(3,devicePixelRatio||1),vp=page.getViewport({scale:sc*dpr});
+ if(TV.task)try{TV.task.cancel()}catch(_){}
+ cv.width=Math.floor(vp.width/2);cv.height=Math.floor(vp.height);cv.style.width=(cv.width/dpr)+'px';
+ const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+ TV.task=page.render({canvasContext:ctx,viewport:vp,transform:right?[1,0,0,1,-vp.width/2,0]:null});
+ try{await TV.task.promise}catch(_){}B.scrollTop=0}
+function tvGo(d){const last=TOMOS[tomoName(TV.k)].last;TV.P=Math.max(1,Math.min(last,TV.P+d));sfx.page();tvRender()}
+document.addEventListener('click',e=>{const b=e.target.closest('.tlink');if(b){e.preventDefault();e.stopPropagation();openTomo(b.dataset.k,+b.dataset.p)}},true);
+$('tPrev').onclick=()=>tvGo(-1);$('tNext').onclick=()=>tvGo(1);$('tX').onclick=()=>$('tomoD').close();
+$('tZoom').onclick=()=>{TV.z=TV.z>1?1:2;tvRender()};
+$('tomoD').addEventListener('keydown',e=>{if(e.key==='ArrowRight')tvGo(1);if(e.key==='ArrowLeft')tvGo(-1)});
+(()=>{let x0=null;const B=$('tomoB');B.addEventListener('touchstart',e=>{x0=TV.z===1&&e.touches.length===1?e.touches[0].clientX:null},{passive:true});B.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>60)tvGo(dx<0?1:-1);x0=null},{passive:true})})();
+async function renderTomos(){const el=$('datTomos');if(!el)return;let ks=[];try{ks=await tdbKeys()}catch(e){}
+ el.innerHTML=['I','II'].map(k=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span>${tomoName(k)}: ${ks.includes(k)?'<b>guardado en este navegador</b>':'no cargado'}</span>${ks.includes(k)?`<button type="button" class="ghost snd" data-tdel="${k}">Quitar</button>`:`<button type="button" class="ghost snd" data-topen="${k}">Cargar</button>`}</div>`).join('');
+ el.onclick=async e=>{const d=e.target.closest('[data-tdel]'),o=e.target.closest('[data-topen]');if(d){await tdbDel(d.dataset.tdel);delete DOCS[d.dataset.tdel];toast('Tomo quitado de este navegador');renderTomos()}if(o)openTomo(o.dataset.topen,o.dataset.topen==='I'?22:22)}}
+$('tomoD').addEventListener('close',()=>{if(!$('dat').hidden)renderTomos()});
 
 /* ================= datos ================= */
 function renderDat(){
  const seen=Object.keys(S.q).length,mastered=Object.values(S.q).filter(r=>r.b>=4).length;
  $('datE').textContent=cloudRef?'Tu avance se guarda en tu cuenta de Claude y en este navegador.':'Tu avance se guarda en este navegador. Si abrís el juego en otro lado, usá el código de abajo para llevarlo.';
  $('datT').innerHTML=`<div><b>${S.xp}</b>XP</div><div><b>${seen}/${ALLQ.length}</b>preguntas vistas</div><div><b>${mastered}</b>bien fijadas</div><div><b>${allStars()}/${allMax()}</b>estrellas</div><div><b>${S.streak.n}</b>días de racha</div>`;
+ renderTomos();
  try{$('code').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){$('code').value=''}
 }
 $('cpy').onclick=async()=>{const t=$('code');t.select();try{await navigator.clipboard.writeText(t.value);toast('Código copiado')}catch(e){document.execCommand&&document.execCommand('copy');toast('Seleccioné el código: copialo')}};
