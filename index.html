@@ -3523,13 +3523,13 @@ function portrait(a,big){
 
 /* ================= estado ================= */
 const RANKS=[[0,'Meritori'],[150,'Auxiliar'],[400,'Prosecretari'],[800,'Secretari'],[1400,'Juez'],[2200,'Camarista'],[3200,'Vocal del TSJ']];
-const PLACE=['Mesa de Entradas','Oficina del juzgado','Despacho de Prosecretaría','Secretaría del juzgado','Juzgado','Cámara','Tribunal Superior de Justicia'];
-const PLATE=['MESA DE ENTRADAS','OFICINA','PROSECRETARÍA','SECRETARÍA','DESPACHO DEL JUEZ','CÁMARA','VOCALÍA'];
+const PLACE=['Oficina del juzgado','Oficina del juzgado','Despacho de Prosecretaría','Secretaría del juzgado','Juzgado','Cámara','Tribunal Superior de Justicia'];
+const PLATE=['OFICINA','OFICINA','PROSECRETARÍA','SECRETARÍA','DESPACHO DEL JUEZ','CÁMARA','VOCALÍA'];
 /* La sala de audiencias (con martillo) recién aparece en el Juzgado, y sólo en salas, exámenes y ascensos. Despachar lo vencido, el fichero y la revisión de proyectos son siempre trabajo de escritorio. */
 function inCourt(){return rankIdx()>=4&&!!Q&&['sala','exam','asc'].includes(Q.mode)}
 function rankMin(g,v){const it=CAT[g].it.find(x=>x[0]===v);return it&&it[3]||0}
 function fixOutfit(){if(S.rk==null)S.rk=xpRank(S.xp);S.asc=S.asc||{};const a=S.perfil?.av;if(a&&rankMin('ropa',a.ropa)>rankIdx())a.ropa='azul'}
-const NIVEL=['Mesa de Entradas','Auxiliar','Prosecretaría','Secretaría','Juzgado','Cámara','Tribunal Superior'];
+const NIVEL=['Oficina','Auxiliar','Prosecretaría','Secretaría','Juzgado','Cámara','Tribunal Superior'];
 function rankName(i){return NIVEL[i]}
 const fresh=()=>({v:1,t:0,perfil:null,xp:0,coins:20,own:[],streak:{n:0,last:''},salas:{},q:{},exam:{best:0,stars:0},ex:{},mod:'vg',cards:{},medals:[],fic:{}});
 let S=fresh();
@@ -3757,7 +3757,7 @@ let draft=null,draftTrato='a',firstTime=false;
 function openVes(first){
  firstTime=first;draft={...DEF,...(S.perfil?.av||{})};draftTrato=S.perfil?.trato||'a';$('nom').value=S.perfil?.nombre||'';
  $('vesT').textContent=first?'Armá tu personaje':'Vestuario';
- $('vesP').textContent=first?'Empezás en la Mesa de Entradas y vas ascendiendo hasta el Tribunal Superior. Elegí cómo te ves. Con las monedas que ganes comprás ropa y accesorios; la toga se habilita al llegar al Juzgado.':'Lo que tiene precio se compra una sola vez con monedas. Lo que ya compraste queda para siempre.';
+ $('vesP').textContent=first?'Empezás en la oficina del juzgado y vas ascendiendo hasta el Tribunal Superior. Elegí cómo te ves. Con las monedas que ganes comprás ropa y accesorios; la toga se habilita al llegar al Juzgado.':'Lo que tiene precio se compra una sola vez con monedas. Lo que ya compraste queda para siempre.';
  $('vesOk').textContent=first?'Entrar al Palacio':'Guardar';renderVes();show('ves');
 }
 function renderVes(){
@@ -3785,7 +3785,7 @@ $('vesOk').onclick=()=>{
 let C={i:0,f:0};
 /* Quién prepara cada sala según el rango: la relatoría recién aparece en Cámara y TSJ */
 const BRIEF=[
- {k:'ANTES DE PROVEER',who:'La oficial de Mesa de Entradas',txt:'te pasa el expediente y te marca lo que tenés que saber antes de proveer.',go:'Atender el expediente',fondo:'codigos',av:{piel:'#9a6443',pelo:'largo',cpelo:'#1f1510',ropa:'gris',acc:'nada',lentes:'no',barba:'no'}},
+ {k:'ANTES DE PROVEER',who:'La empleada más antigua de la oficina',txt:'te pasa el expediente y te marca lo que tenés que saber antes de proveer.',go:'Atender el expediente',fondo:'codigos',av:{piel:'#9a6443',pelo:'largo',cpelo:'#1f1510',ropa:'gris',acc:'nada',lentes:'no',barba:'no'}},
  {k:'FICHERO DE JURISPRUDENCIA',who:'El oficial primero',txt:'repasa con vos el fichero de jurisprudencia antes de que contestes las consultas del despacho.',go:'Contestar las consultas',fondo:'codigos',av:{piel:'#f6d6be',pelo:'corto',cpelo:'#8a5a2b',ropa:'verde',acc:'corbata',lentes:'rect',barba:'bigote'}},
  {k:'REVISIÓN DEL PROYECTO',who:'La secretaria del juzgado',txt:'revisa con vos los precedentes antes de que proyectes la resolución.',go:'Proyectar la resolución',fondo:'ventana',av:{piel:'#e9b892',pelo:'melena',cpelo:'#5a3a22',ropa:'azul',acc:'perlas',lentes:'no',barba:'no'}},
  {k:'CONSULTA DEL JUEZ',who:'El juez',txt:'repasa con vos la jurisprudencia aplicable antes de que firmes el despacho del día.',go:'Pasar al despacho',fondo:'ventana',av:{piel:'#e9b892',pelo:'corto',cpelo:'#9c9c9c',ropa:'toga',acc:'nada',lentes:'media',barba:'no'}},
@@ -3848,13 +3848,14 @@ function officeSVG(a,i){
  <rect x="40" y="186" width="180" height="10" fill="${wood[0]}"/><rect x="48" y="196" width="164" height="56" fill="${wood[1]}"/>
  ${avatar({piel:'#9a6443',pelo:'largo',cpelo:'#1f1510',ropa:'gris',acc:'nada',lentes:'no',barba:'no'},{x:130,y:152,sc:.55})}
  <rect x="150" y="150" width="54" height="36" rx="3" fill="#2a2f3a"/><rect x="154" y="154" width="46" height="26" fill="#6fa8d6"/>
+ ${i<2?`<rect x="420" y="108" width="120" height="96" rx="14" fill="#3a4250"/>`:""}
  <g id="judge">${avatar(a,{x:480,y:132,sc:.9})}</g>
- <rect x="290" y="194" width="380" height="14" rx="3" fill="${wood[0]}"/><rect x="300" y="208" width="360" height="92" fill="${wood[1]}"/>
+ ${i<2?`<rect x="290" y="194" width="380" height="12" rx="3" fill="${wood[0]}"/><rect x="300" y="206" width="96" height="82" fill="${wood[1]}"/><rect x="564" y="206" width="96" height="82" fill="${wood[1]}"/>${[0,1,2].map(k=>`<rect x="310" y="${214+k*25}" width="76" height="20" rx="2" fill="none" stroke="#8a6a44" stroke-width="2"/><rect x="342" y="${222+k*25}" width="12" height="4" rx="2" fill="#8a6a44"/><rect x="574" y="${214+k*25}" width="76" height="20" rx="2" fill="none" stroke="#8a6a44" stroke-width="2"/><rect x="606" y="${222+k*25}" width="12" height="4" rx="2" fill="#8a6a44"/>`).join('')}<rect x="396" y="206" width="168" height="6" fill="${wood[1]}"/><rect x="452" y="248" width="56" height="10" rx="3" fill="#2a2f3a"/><rect x="476" y="230" width="8" height="20" fill="#2a2f3a"/>`:`<rect x="290" y="194" width="380" height="14" rx="3" fill="${wood[0]}"/><rect x="300" y="208" width="360" height="92" fill="${wood[1]}"/>`}
  <rect x="560" y="128" width="96" height="62" rx="4" fill="#2a2f3a"/><rect x="566" y="134" width="84" height="48" fill="#dfe9f3"/>${[0,1,2,3].map(k=>`<rect x="572" y="${140+k*10}" width="${70-k*12}" height="4" fill="#7d93a8"/>`).join('')}<rect x="600" y="190" width="16" height="6" fill="#2a2f3a"/>
  ${pile(312,184,pileN(),9,86)}
  <rect x="430" y="186" width="110" height="9" fill="#fffdf6" stroke="#ddd"/><circle id="ink" cx="458" cy="190" r="9" fill="none" stroke="#b8392b" stroke-width="2" opacity="0"/>
  ${selloSVG(458,186)}
- <rect x="410" y="226" width="140" height="28" rx="4" fill="#f4efe3" stroke="#b49b6e"/><text x="480" y="245" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-weight="700" font-size="${PLATE[i].length>12?12:14}" fill="#3a2a1e">${PLATE[i]}</text>
+ ${i<2?'':`<rect x="410" y="226" width="140" height="28" rx="4" fill="#f4efe3" stroke="#b49b6e"/><text x="480" y="245" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-weight="700" font-size="${PLATE[i].length>12?12:14}" fill="#3a2a1e">${PLATE[i]}</text>`}
  <g id="secr">${avatar(NPC_SEC,{x:790,y:178,sc:.85})}</g><rect x="812" y="214" width="40" height="52" rx="2" fill="#c9a227" transform="rotate(8 832 240)"/><rect x="818" y="222" width="26" height="8" fill="#fffdf6" transform="rotate(8 832 240)"/>`;
 }
 function courtSVG(a,i){
@@ -3933,7 +3934,7 @@ function zoomTo(id,on,sc=1.12){const sv=$('sala'),g=$(id);if(!sv)return;if(!on||
 /* Carátula ficticia del expediente: número estable por sala */
 function caratula(q,sala,si){
  const M=MODS[q.mod],h=[...(q.mod+(sala?.id||''))].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),n=(h%9e6+1e6).toLocaleString('es-AR');
- const ri=rankIdx(),dep=['Mesa de Entradas','Oficina del juzgado','Prosecretaría','Secretaría','Juzgado','Cámara','Sala Penal del TSJ'][ri];
+ const ri=rankIdx(),dep=['Oficina del juzgado','Oficina del juzgado','Prosecretaría','Secretaría','Juzgado','Cámara','Sala Penal del TSJ'][ri];
  const tit=Q.mode==='asc'?`${ASC[Q.i].tit} · ${q.t==='err'?'Proyecto de resolución':M.n}`:Q.mode==='fic'?`Fichero de jurisprudencia · ${M.n}`:q.t==='err'?`Proyecto de resolución · ${M.n}`:`«N. N. — ${M.n}» · ${sala?esc(sala.n):''}`;
  return`<b>EXPTE. SAC ${n}</b><span>${tit}</span><small>${dep}${Q.mode==='sala'?` · Sala ${si}`:''}</small>`;
 }
