@@ -3533,7 +3533,9 @@ const NIVEL=['Oficina','Auxiliar','Prosecretaría','Secretaría','Juzgado','Cám
 function rankName(i){return NIVEL[i]}
 const fresh=()=>({v:1,t:0,perfil:null,xp:0,coins:20,own:[],streak:{n:0,last:''},salas:{},q:{},exam:{best:0,stars:0},ex:{},mod:'vg',cards:{},medals:[],fic:{}});
 let S=fresh();
-function load(){try{const r=JSON.parse(localStorage.getItem('pasos-v1')||'null');if(r&&r.v===1)S={...fresh(),...r}}catch(e){}fixOutfit();setMod(S.mod)}
+function load(){try{const r=JSON.parse(localStorage.getItem('pasos-v1')||'null');if(r&&r.v===1)S={...fresh(),...r}}catch(e){}fixOutfit();migRep();setMod(S.mod)}
+/* Migración única: lo acertado sin errores sale de la bandeja y vuelve a los 30 o 60 días */
+function migRep(){if(S.mig2)return;const now=Date.now();Object.values(S.q||{}).forEach(r=>{if(!r.ko)r.due=Math.max(r.due,now+NUNCA_ERR(r.ok)*DAY)});S.mig2=1;try{save()}catch(e){}}
 let cloudRef=null,cloudBusy=false,cloudAgain=false,cloudTimer=0;
 function save(){S.t=Date.now();try{localStorage.setItem('pasos-v1',JSON.stringify(S))}catch(e){}clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloud,1500)}
 async function pushCloud(){if(!cloudRef)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;try{await cloudRef.set({t:S.t,s:JSON.stringify(S)})}catch(e){}cloudBusy=false;if(cloudAgain){cloudAgain=false;pushCloud()}}
@@ -3542,7 +3544,7 @@ async function initCloud(){
   const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;
   const id=await user.id();if(!id)return;const ref=db.doc('data/users/'+id+'/progreso');
   const snap=await ref.get();
-  if(snap.exists){const d=snap.data();if(d&&d.t>(S.t||0)){try{const r=JSON.parse(d.s);if(r&&r.v===1){S={...fresh(),...r};fixOutfit();setMod(S.mod);try{localStorage.setItem('pasos-v1',JSON.stringify(S))}catch(e){}refresh();toast('Recuperé tu avance guardado en tu cuenta')}}catch(e){}}}
+  if(snap.exists){const d=snap.data();if(d&&d.t>(S.t||0)){try{const r=JSON.parse(d.s);if(r&&r.v===1){S={...fresh(),...r};fixOutfit();migRep();setMod(S.mod);try{localStorage.setItem('pasos-v1',JSON.stringify(S))}catch(e){}refresh();toast('Recuperé tu avance guardado en tu cuenta')}}catch(e){}}}
   cloudRef=ref;$('saveS').textContent='Se guarda en tu cuenta de Claude';if(!snap.exists&&S.perfil)pushCloud();
  }catch(e){}
 }
@@ -3966,11 +3968,13 @@ function typeQ(t){
  typer=setInterval(step,16);
  el.onclick=()=>{clearInterval(typer);el.textContent=t;sec.classList.remove('talk')};
 }
+const NUNCA_ERR=ok=>ok<=1?30:ok===2?60:365;
 function record(q,ok){
  if(q.syn){const r=S.fic[q.f]||{ok:0,ko:0};ok?r.ok++:r.ko++;S.fic[q.f]=r;return false}
  const r=S.q[q.id]||{b:0,due:0,ok:0,ko:0},first=!r.ok;
  if(ok){r.b=r.b?Math.min(5,r.b+1):2;r.ok++}else{r.b=1;r.ko++}
- const INT={1:0,2:1,3:3,4:7,5:16};r.due=Date.now()+INT[r.b]*DAY-(r.b===1?1:0);S.q[q.id]=r;
+ /* Solo vuelve seguido lo que erraste (hoy y a 1, 3, 7, 16 y 30 días). Lo que nunca erraste vuelve recién a los 30 y a los 60 días, como repaso para el concurso. */
+ const INT={1:0,2:1,3:3,4:7,5:30};r.due=Date.now()+(r.ko?INT[r.b]:NUNCA_ERR(r.ok))*DAY-(r.b===1?1:0);S.q[q.id]=r;
  const t=today();if(S.streak.last!==t){const y=new Date(Date.now()-DAY).toISOString().slice(0,10);S.streak.n=S.streak.last===y?S.streak.n+1:1;S.streak.last=t;bump('sk')}
  return first;
 }
@@ -4137,7 +4141,7 @@ function renderDat(){
  try{$('code').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){$('code').value=''}
 }
 $('cpy').onclick=async()=>{const t=$('code');t.select();try{await navigator.clipboard.writeText(t.value);toast('Código copiado')}catch(e){document.execCommand&&document.execCommand('copy');toast('Seleccioné el código: copialo')}};
-$('imp').onclick=async()=>{try{const r=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!r||r.v!==1)throw 0;if(!(await ask2('¿Reemplazar tu avance actual por el del código?','Reemplazar')))return;S={...fresh(),...r};fixOutfit();save();refresh();toast('Avance importado');renderDat()}catch(e){toast('Ese código no es válido')}};
+$('imp').onclick=async()=>{try{const r=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!r||r.v!==1)throw 0;if(!(await ask2('¿Reemplazar tu avance actual por el del código?','Reemplazar')))return;S={...fresh(),...r};fixOutfit();migRep();save();refresh();toast('Avance importado');renderDat()}catch(e){toast('Ese código no es válido')}};
 $('rst').onclick=async()=>{if(!(await ask2('¿Borrar todo tu avance, monedas y personaje? No se puede deshacer.','Borrar todo')))return;S=fresh();save();refresh();openVes(true)};
 
 /* ================= sonido ================= */
@@ -4301,7 +4305,7 @@ function renderBan(){
  const wk=Array.from({length:7},(_,k)=>k===0?due.length:E.filter(([,r])=>r.due>now&&dayOf(r)===k).length),mx=Math.max(1,...wk);
  const DN=['dom','lun','mar','mié','jue','vie','sáb'];
  const ri=rankIdx();
- $('banP').textContent=(ri<3?'Cada pregunta que respondés queda como un expediente con plazo. ':ri<5?'Cada pregunta que resolvés vuelve a tu despacho con plazo. ':'Cada cuestión que resolvés vuelve a tu vocalía con plazo. ')+'Si la acertás, vuelve en 1, 3, 7 y 16 días; si la errás, vuelve hoy. Al acertarla cuatro veces seguidas queda archivada.';
+ $('banP').textContent='A la bandeja vuelve solo lo que erraste: vuelve hoy y, a medida que lo acertás, a 1, 3, 7, 16 y 30 días. Lo que acertaste a la primera no vuelve hasta dentro de 30 días, y después a los 60, como repaso para el concurso.';
  $('banTot').innerHTML=`<div><b>${due.length}</b>vencidos</div><div><b>${wk[1]}</b>vencen mañana</div><div><b>${wk.slice(1).reduce((a,b)=>a+b,0)}</b>esta semana</div><div><b>${arch}</b>archivados</div>`;
  $('banWk').innerHTML=wk.map((n,k)=>{const d=new Date(day0+k*DAY);return`<div class="${k?'':'hoy'}"><b>${n}</b><i style="height:${Math.round(6+70*n/mx)}px"></i>${k?DN[d.getDay()]:'hoy'}</div>`}).join('');
  $('banGo').disabled=!due.length;$('banGo').textContent=due.length?`Despachar lo vencido (${Math.min(12,due.length)} de ${due.length})`:'No hay plazos vencidos';
